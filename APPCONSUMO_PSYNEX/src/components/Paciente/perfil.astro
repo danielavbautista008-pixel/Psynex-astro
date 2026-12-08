@@ -7,6 +7,8 @@
 // =====================================================================
 import MenuVertical from "./menuPacVertical.astro";
 import CodigoEmpresa from "./CodigoEmpresa.astro";
+import CuentaSeguridad from "../Comun/CuentaSeguridad.astro"; // cambio: cambiar contraseña / desactivar cuenta
+import PqrsUsuario from "../Comun/PqrsUsuario.astro"; // cambio: PQRS
 import "./perfil.css";
 import { apiGet, API_URL } from "../../lib/api";
 
@@ -121,6 +123,7 @@ const hoy = new Date().toISOString().slice(0, 10);
       <div class="pac-card-top">
         <h2>Seguridad</h2>
       </div>
+      <!-- cambio: cambiar contraseña aquí mismo + desactivar cuenta (antes solo enlazaba a /recuperar)
       <div class="per-seguridad">
         <div>
           <strong>Contraseña</strong>
@@ -128,6 +131,16 @@ const hoy = new Date().toISOString().slice(0, 10);
         </div>
         <a href="/recuperar" class="pac-btn pequeno borde">Cambiar contraseña</a>
       </div>
+      -->
+      <CuentaSeguridad desactivar />
+    </section>
+
+    <!-- cambio: PQRS (peticiones, quejas, reclamos, sugerencias y solicitud de cita gratis) -->
+    <section class="pac-card per-seccion" id="pqrs" data-seccion="PQRS">
+      <div class="pac-card-top">
+        <h2>PQRS</h2>
+      </div>
+      <PqrsUsuario rol="Paciente" />
     </section>
 
     {!perfil && (

@@ -187,6 +187,21 @@ nav {
   }
 }
 
+/* cambio: con tantas opciones (Fondo solidario, Reseñas, PQRS...) la lista se
+   encogía y las últimas quedaban encima de "Volver al sitio". Ahora la lista
+   no se encoge: si no cabe, el panel se desliza (sin barra visible). */
+@media (min-width: 901px) {
+  .sidebar-vidrio nav {
+    flex: 1 0 auto;
+  }
+}
+
+@media (max-height: 900px) and (min-width: 901px) {
+  .sidebar-vidrio .item {
+    padding: 6px 14px;
+  }
+}
+
 /* -------------------------------------------------------------------------
    cambio: CELULAR Y TABLETA (hasta 900px)
    Antes el menú se volvía una fila de botones que se salía de la pantalla
@@ -280,4 +295,113 @@ nav {
 @keyframes admMenuEntrar {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* -------------------------------------------------------------------------
+   cambio: MENÚ DELGADO (solo íconos) — botón « en la parte de arriba
+   ------------------------------------------------------------------------- */
+/* con el menú normal los íconos no se ven (el diseño es solo texto) */
+.item .item-icono {
+  display: none;
+}
+
+.adm-colapsar {
+  position: absolute;
+  top: 11px;
+  right: 48px; /* al lado de la campanita */
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.25s ease;
+}
+
+.adm-colapsar:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+@media (min-width: 901px) {
+  .sidebar-vidrio {
+    transition: width 0.25s ease, background 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  html.adm-mini .sidebar-vidrio {
+    width: 76px;
+    padding: 14px 10px;
+  }
+
+  /* arriba: logo, campanita y botón uno debajo del otro */
+  html.adm-mini .sidebar-vidrio .adm-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+
+  html.adm-mini .sidebar-vidrio .marca {
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  html.adm-mini .sidebar-vidrio .marca span {
+    display: none;
+  }
+
+  html.adm-mini .sidebar-vidrio .adm-campana,
+  html.adm-mini .sidebar-vidrio .adm-colapsar {
+    position: static;
+  }
+
+  html.adm-mini .sidebar-vidrio .adm-colapsar i {
+    transform: rotate(180deg);
+  }
+
+  /* enlaces: solo el ícono, centrado */
+  html.adm-mini .sidebar-vidrio .item {
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  html.adm-mini .sidebar-vidrio .item .item-icono {
+    display: inline-block;
+    font-size: 1.1rem;
+  }
+
+  html.adm-mini .sidebar-vidrio .item span,
+  html.adm-mini .sidebar-vidrio .salir span {
+    display: none;
+  }
+
+  html.adm-mini .sidebar-vidrio .item:hover {
+    transform: none;
+  }
+
+  html.adm-mini .sidebar-vidrio .salir {
+    justify-content: center;
+  }
+
+  /* el contenido de la página usa el espacio que deja el menú */
+  html.adm-mini main {
+    width: calc(100% - 108px) !important;
+    margin-left: 108px !important;
+    transition: margin-left 0.25s ease, width 0.25s ease;
+  }
+}
+
+/* en celular y tableta el menú ya funciona con el botón ☰ */
+@media (max-width: 900px) {
+  .adm-colapsar {
+    display: none;
+  }
 }

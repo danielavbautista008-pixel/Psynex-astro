@@ -263,7 +263,7 @@
   position: relative;
   z-index: 2;
 
-  background: #e8f2eb;
+  background: var(--fondo-fijo, #e8f2eb);
 }
 
 .photo-fallback {
@@ -274,7 +274,7 @@
   align-items: center;
   justify-content: center;
 
-  background: #e4f0e8;
+  background: var(--fondo-fijo, #e4f0e8);
 
   color: var(--primary);
 

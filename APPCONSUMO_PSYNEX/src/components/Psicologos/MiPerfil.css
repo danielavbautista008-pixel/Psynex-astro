@@ -1113,3 +1113,48 @@ a.mp-button { text-decoration: none; display: inline-flex; align-items: center; 
     flex: 1 1 140px;
   }
 }
+
+/* cambio: CITAS VOLUNTARIAS (botón de tres puntos + ventana) */
+.mp-heading-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-puntos {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--mp-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted, #666);
+  cursor: pointer;
+}
+
+.mp-puntos:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.mp-voluntario-texto {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-muted, #666);
+}
+
+.mp-voluntario-estado {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* cambio: corazón de citas voluntarias con el color del tema */
+.mp-corazon {
+  margin-right: 4px;
+  color: var(--primary);
+}

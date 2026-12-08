@@ -1,0 +1,126 @@
+---
+// =====================================================================
+// cambio: COMPONENTE NUEVO — historiales cortos.
+//
+// En cada lista marcada con  data-historial  se muestran solo los
+// elementos de los ÚLTIMOS 30 DÍAS (cada elemento trae su fecha en
+// data-hfecha). Si en 30 días no hay nada, se muestran los 5 más recientes.
+// El resto se ve con el botón "Ver anteriores (N)" al final de la lista.
+//
+// Uso:
+//   <ul data-historial>  <li data-hfecha="2026-11-10 15:00">…</li> … </ul>
+//   <RecortarHistorial />   (una vez en la página)
+// Funciona también con listas que se pintan con JavaScript (se vuelve
+// a aplicar sola cuando la lista cambia) y con <tbody>.
+// =====================================================================
+---
+
+<script>
+  const DIAS = 30;
+  const MINIMO = 5;
+
+  // "AAAA-MM-DD HH:MM" (hora de Colombia), ISO o cualquier fecha válida
+  const aTiempo = (texto: string) => {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/.exec(texto.trim());
+    const d = m ? new Date(`${m[1]}T${m[2] ?? "00:00"}:00-05:00`) : new Date(texto);
+    return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+  };
+
+  const observadores = new WeakMap<HTMLElement, MutationObserver>();
+
+  function recortar(lista: HTMLElement) {
+    observadores.get(lista)?.disconnect();
+
+    lista.querySelectorAll(":scope > .hist-boton-fila, :scope > .hist-boton").forEach((b) => b.remove());
+    const items = Array.from(lista.querySelectorAll<HTMLElement>(":scope > [data-hfecha]"));
+    items.forEach((it) => it.classList.remove("hist-oculto"));
+
+    const limite = Date.now() - DIAS * 86_400_000;
+    let visibles = items.filter((it) => aTiempo(it.dataset.hfecha ?? "") >= limite);
+    if (visibles.length === 0) {
+      visibles = [...items].sort((a, b) => aTiempo(b.dataset.hfecha ?? "") - aTiempo(a.dataset.hfecha ?? "")).slice(0, MINIMO);
+    }
+    const ocultos = items.filter((it) => !visibles.includes(it));
+
+    if (ocultos.length > 0) {
+      const abierto = lista.dataset.histAbierto === "1";
+      ocultos.forEach((it) => it.classList.toggle("hist-oculto", !abierto));
+
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "hist-boton";
+      const pintar = (abiertoAhora: boolean) => {
+        boton.innerHTML = abiertoAhora
+          ? '<i class="bi bi-chevron-up"></i> Ver menos'
+          : `<i class="bi bi-clock-history"></i> Ver anteriores (${ocultos.length})`;
+        boton.setAttribute("aria-expanded", String(abiertoAhora));
+      };
+      pintar(abierto);
+      boton.addEventListener("click", () => {
+        const ahora = lista.dataset.histAbierto !== "1";
+        lista.dataset.histAbierto = ahora ? "1" : "0";
+        ocultos.forEach((it) => it.classList.toggle("hist-oculto", !ahora));
+        pintar(ahora);
+      });
+
+      // En una tabla el botón va en su propia fila
+      if (lista.tagName === "TBODY") {
+        const fila = document.createElement("tr");
+        fila.className = "hist-boton-fila";
+        const celda = document.createElement("td");
+        celda.colSpan = 99;
+        celda.append(boton);
+        fila.append(celda);
+        lista.append(fila);
+      } else {
+        lista.append(boton);
+      }
+    }
+
+    observadores.get(lista)?.observe(lista, { childList: true });
+  }
+
+  function preparar(lista: HTMLElement) {
+    if (!observadores.has(lista)) {
+      const obs = new MutationObserver(() => recortar(lista));
+      observadores.set(lista, obs);
+    }
+    recortar(lista);
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-historial]").forEach(preparar);
+</script>
+
+<style is:global>
+  .hist-oculto {
+    display: none !important;
+  }
+
+  .hist-boton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: fit-content;
+    margin: 12px auto 0;
+    padding: 8px 18px;
+    border: 1px solid var(--primary);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    grid-column: 1 / -1;
+  }
+
+  .hist-boton:hover {
+    background: var(--primary-soft);
+  }
+
+  .hist-boton-fila td {
+    border: 0 !important;
+    background: transparent !important;
+  }
+</style>

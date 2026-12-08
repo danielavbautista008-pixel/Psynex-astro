@@ -201,6 +201,8 @@ const pacientes = ((datos?.pacientes ?? []) as any[]).map((p) => ({
 
 <script>
   import { apiEnviar, edad, fechaCorta, fotoIniciales, hora, textoError, textoModalidad, API_URL } from "../../lib/api";
+  import { pintarEvolucion } from "../../lib/graficaEvolucion"; // cambio: gráfica de evolución
+  import { pintarDiario } from "../../lib/diarioPaciente"; // cambio: diario compartido por el paciente
 
   const filterButtons =
     document.querySelectorAll<HTMLButtonElement>(".filter-button");
@@ -319,6 +321,9 @@ const pacientes = ((datos?.pacientes ?? []) as any[]).map((p) => ({
       const datos = await cargarHistorial(id);
       if (!datos?.paciente) return;
       pacienteActual = id;
+      // cambio: enlace al historial en PDF de este paciente
+      const pdf = document.getElementById("historyPdf") as HTMLAnchorElement | null;
+      if (pdf) pdf.href = `/Psicologos/HistorialPDF?id=${encodeURIComponent(id)}`;
 
       const p = datos.paciente;
       const citas = (datos.citas ?? []) as any[];
@@ -375,6 +380,7 @@ const pacientes = ((datos?.pacientes ?? []) as any[]).map((p) => ({
           const d = new Date(c.FechaHora);
           const item = document.createElement("article");
           item.className = "timeline-item";
+          item.dataset.hfecha = d.toISOString(); // cambio: historial de los últimos 30 días
 
           const fecha = document.createElement("div");
           fecha.className = "timeline-date";
@@ -405,6 +411,26 @@ const pacientes = ((datos?.pacientes ?? []) as any[]).map((p) => ({
           linea.append(item);
         });
       }
+
+      // cambio: gráfica de evolución de PHQ-9 y GAD-7
+      pintarEvolucion(
+        document.getElementById("historyEvolucion"),
+        resultados.map((r) => ({
+          sigla: String(r.NombreCuestionario ?? ""),
+          puntaje: Number(r.PuntajeTotal ?? 0),
+          maximo: Number(r.PuntajeMaximo ?? 0),
+          fecha: String(r.FechaRespuesta ?? ""),
+        })),
+        "Evolución del paciente",
+      );
+
+      // cambio: diario de ánimo compartido + consentimiento informado
+      const cajaDiario = document.getElementById("historyDiario");
+      if (cajaDiario) cajaDiario.textContent = "Cargando diario…";
+      fetch(`${API_URL}/api/psicologo/pacientes/${encodeURIComponent(id)}/diario`, { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => pintarDiario(cajaDiario, d?.registros ?? [], d?.consentimiento ?? null))
+        .catch(() => pintarDiario(cajaDiario, [], null));
 
       // Seguimiento: resultados de cuestionarios + notas
       const res = $("historyResults");

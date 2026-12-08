@@ -1,0 +1,76 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — botón "¿Necesitas ayuda ya?" (paciente)
+// Flotante abajo a la IZQUIERDA (a la derecha están los colores y el chat).
+// Abre una ventana con las líneas de ayuda en Colombia; en el celular se
+// puede llamar tocando el número. Usa los colores del tema.
+// =====================================================================
+const LINEAS = [
+  { numero: "106", titulo: "Línea 106", texto: "Escucha y apoyo emocional, 24 horas (gratuita).", tel: "106" },
+  { numero: "192 op. 4", titulo: "Línea 192, opción 4", texto: "Atención en salud mental del Ministerio de Salud.", tel: "192" },
+  { numero: "123", titulo: "Línea 123", texto: "Emergencias: si tu vida o la de alguien está en peligro.", tel: "123" },
+  { numero: "155", titulo: "Línea 155", texto: "Orientación a mujeres víctimas de violencia.", tel: "155" },
+  { numero: "141", titulo: "Línea 141 (ICBF)", texto: "Protección de niños, niñas y adolescentes.", tel: "141" },
+];
+---
+
+<button type="button" class="crisis-boton" id="crisisAbrir" aria-haspopup="dialog" title="¿Necesitas ayuda ya?">
+  <i class="bi bi-life-preserver" aria-hidden="true"></i>
+  <span>Ayuda ya</span>
+</button>
+
+<dialog class="crisis-dialogo" id="crisisDialogo" aria-labelledby="crisisTitulo">
+  <h2 id="crisisTitulo"><i class="bi bi-life-preserver" aria-hidden="true"></i> No estás solo/a</h2>
+  <p class="crisis-sub">Si sientes que no puedes más o estás en peligro, llama ahora. Es gratis y confidencial.</p>
+  <ul class="crisis-lista">
+    {LINEAS.map((l) => (
+      <li>
+        <a href={`tel:${l.tel}`}>
+          <strong>{l.numero}</strong>
+          <span><b>{l.titulo}</b>{l.texto}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="crisis-sub">También puedes escribirle a tu psicólogo desde Mensajes. Psynex no es un servicio de urgencias.</p>
+  <button type="button" class="crisis-cerrar" id="crisisCerrar">Cerrar</button>
+</dialog>
+
+<style>
+  .crisis-boton {
+    position: fixed; left: 18px; bottom: 18px; z-index: 60;
+    display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 16px;
+    border: 0; border-radius: 999px; background: var(--primary); color: var(--on-primary, #fff);
+    font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 8px 22px rgb(0 0 0 / 18%); cursor: pointer;
+  }
+  .crisis-boton i { font-size: 17px; }
+  .crisis-dialogo {
+    width: min(94vw, 440px); padding: 22px; border: 0; border-radius: 18px;
+    background: var(--surface, #fff); color: inherit; box-shadow: 0 18px 50px rgb(0 0 0 / 25%);
+  }
+  .crisis-dialogo::backdrop { background: rgb(20 30 40 / 50%); }
+  .crisis-dialogo h2 { margin: 0; font-size: 19px; color: var(--primary); }
+  .crisis-sub { margin: 6px 0 12px; font-size: 13px; color: var(--text-muted, #666); line-height: 1.5; }
+  .crisis-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .crisis-lista a {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    border: 1px solid var(--border, #e5e5e5); border-radius: 12px; color: inherit; text-decoration: none;
+  }
+  .crisis-lista a:hover { border-color: var(--primary); }
+  .crisis-lista strong { min-width: 74px; font-size: 18px; color: var(--primary); }
+  .crisis-lista span { display: grid; font-size: 12.5px; color: var(--text-muted, #666); }
+  .crisis-lista b { color: var(--text, inherit); font-size: 13.5px; }
+  .crisis-cerrar {
+    display: block; margin: 14px 0 0 auto; height: 36px; padding: 0 18px; border: 1px solid var(--primary);
+    border-radius: 999px; background: transparent; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  @media (max-width: 560px) { .crisis-boton span { display: none; } .crisis-boton { width: 46px; justify-content: center; padding: 0; } }
+  @media print { .crisis-boton { display: none; } }
+</style>
+
+<script>
+  const d = document.getElementById("crisisDialogo") as HTMLDialogElement | null;
+  document.getElementById("crisisAbrir")?.addEventListener("click", () => d?.showModal());
+  document.getElementById("crisisCerrar")?.addEventListener("click", () => d?.close());
+  d?.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+</script>

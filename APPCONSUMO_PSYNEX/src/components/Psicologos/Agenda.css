@@ -32,6 +32,7 @@
   min-width: 0;
 }
 
+
 .page-kicker {
   display: block;
 
@@ -1277,4 +1278,17 @@ background: var(--primary);
   .agenda-layout {
     grid-template-columns: 1fr;
   }
+}
+
+/* cambio: campo de texto de "Otra" en Tipos de consulta (toda la fila) */
+.tipo-otra-campo {
+  grid-column: 1 / -1;
+}
+
+.tipo-otra-campo[hidden] {
+  display: none;
+}
+
+.tipo-otra-campo input {
+  font-size: 0.7rem;
 }

@@ -523,16 +523,16 @@
 
 .avatar-purple {
 
-    background: #eee7ff;
+    background: var(--fondo-fijo, #eee7ff);
 
-    color: #7452d8;
+    color: var(--texto-fijo, #7452d8);
 
 }
 
 
 .avatar-green {
 
-    background: #dcf7eb;
+    background: var(--fondo-fijo, #dcf7eb);
 
     color: #15976a;
 
@@ -541,7 +541,7 @@
 
 .avatar-blue {
 
-    background: #e4efff;
+    background: var(--fondo-fijo, #e4efff);
 
     color: #397bd6;
 
@@ -640,7 +640,7 @@
 
 .cita-tipo.empresarial {
 
-    background: #e6efff;
+    background: var(--fondo-fijo, #e6efff);
 
     color: #397bd6;
 
@@ -649,7 +649,7 @@
 
 .cita-tipo.recompensa {
 
-    background: #e1f7f1;
+    background: var(--fondo-fijo, #e1f7f1);
 
     color: #139878;
 
@@ -662,7 +662,7 @@
 
 .cita-estado.completada {
 
-    background: #dcf7e9;
+    background: var(--fondo-fijo, #dcf7e9);
 
     color: #168a57;
 
@@ -671,7 +671,7 @@
 
 .cita-estado.programada {
 
-    background: #e5efff;
+    background: var(--fondo-fijo, #e5efff);
 
     color: #3978d3;
 
@@ -680,7 +680,7 @@
 
 .cita-estado.cancelada {
 
-    background: #ffe3e3;
+    background: var(--fondo-fijo, #ffe3e3);
 
     color: #df5555;
 

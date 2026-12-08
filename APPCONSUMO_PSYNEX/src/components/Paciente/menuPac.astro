@@ -9,6 +9,7 @@
 import "../Menu/NavbarPsicologo.css";
 import "./paciente.css";
 import BotonChat from "../Menu/BotonChat.astro"; // cambio: botón flotante de mensajes
+// import BotonCrisis from "../Comun/BotonCrisis.astro"; // cambio: ahora solo va en Mis citas y Registro diario
 import { API_URL } from "../../lib/api";
 
 export interface Props {
@@ -223,6 +224,7 @@ const currentPath = Astro.url.pathname;
 
 <!-- cambio: botón flotante de Mensajes (lleva al chat del paciente) -->
 <BotonChat href="/Paciente/Chat" />
+<!-- <BotonCrisis />  cambio: ahora solo va en Mis citas y Registro diario -->
 
 
 
@@ -279,6 +281,7 @@ const currentPath = Astro.url.pathname;
   // A dónde lleva cada notificación y qué ícono usa (según su tipo o su título)
   const destinoDe = (n) => {
     const t = String(n.Titulo || "").toLowerCase();
+    if (t.includes("pqrs")) return { url: "/Paciente/Perfil#pqrs", icono: "bi-inbox" }; // cambio: PQRS
     if (t.includes("cita")) return { url: "/Paciente/Citas", icono: "bi-calendar-check" };
     if (t.includes("pago") || t.includes("recibo")) return { url: "/Paciente/Pagos", icono: "bi-cash-coin" };
     if (t.includes("paquete") || t.includes("beneficio") || t.includes("código")) return { url: "/Paciente/Paquetes", icono: "bi-box-seam" };

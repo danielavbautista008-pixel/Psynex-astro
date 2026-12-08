@@ -211,7 +211,7 @@
 
 .btn-logout:hover {
   background: rgba(230, 57, 70, 0.08);
-  color: #d62828;
+  color: var(--texto-fijo, #d62828);
 }
 
 /* ESPACIADOR Y RESPONSIVE */

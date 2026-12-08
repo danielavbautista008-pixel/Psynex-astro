@@ -1,0 +1,141 @@
+---
+// =====================================================================
+// cambio: COMPONENTE NUEVO — ventana para AGENDAR ENTREVISTA.
+// Se abre con cualquier botón que tenga data-agendar="<id postulación>"
+// (solo aparece en postulantes "Aceptado").
+//   POST /api/empresa/postulaciones/:id/entrevista
+// =====================================================================
+import "./entrevistas.css";
+---
+
+<dialog class="ent-dialogo" id="dlgAgendar" aria-labelledby="dlgAgendarTitulo">
+  <form id="formAgendar" novalidate>
+    <h2 id="dlgAgendarTitulo">Agendar entrevista</h2>
+    <p class="ent-sub" id="dlgAgendarSub"></p>
+
+    <div class="ent-fila">
+      <label class="ent-campo">Fecha
+        <input type="date" name="fecha" id="agFecha" required />
+      </label>
+      <label class="ent-campo">Hora
+        <input type="time" name="hora" id="agHora" step="300" required />
+      </label>
+    </div>
+
+    <label class="ent-campo">Duración
+      <select name="duracionMinutos">
+        <option value="30" selected>30 minutos</option>
+        <option value="45">45 minutos</option>
+        <option value="60">1 hora</option>
+        <option value="90">1 hora y media</option>
+      </select>
+    </label>
+
+    <div class="ent-campo">Modalidad
+      <div class="ent-opciones">
+        <label><input type="radio" name="modalidad" value="Virtual" checked /> <i class="bi bi-camera-video"></i> Virtual</label>
+        <label><input type="radio" name="modalidad" value="Presencial" /> <i class="bi bi-geo-alt"></i> Presencial</label>
+      </div>
+    </div>
+
+    <label class="ent-campo" id="agLugarCampo" hidden>Dirección de la entrevista
+      <input type="text" name="lugar" maxlength="200" placeholder="Ej: Calle 10 # 5-20, oficina 301, Sogamoso" />
+    </label>
+
+    <label class="ent-campo">Mensaje para el psicólogo (opcional)
+      <textarea name="mensaje" maxlength="500" placeholder="Ej: Ten a mano tu tarjeta profesional."></textarea>
+    </label>
+
+    <p class="ent-sub" id="agNotaVirtual">La entrevista virtual se hace en la sala de videollamada de Psynex. Abre 10 minutos antes.</p>
+    <p class="ent-error" id="agError" hidden></p>
+
+    <div class="ent-botones">
+      <button type="button" class="ent-btn borde" id="agCancelar">Cancelar</button>
+      <button type="submit" class="ent-btn" id="agGuardar"><i class="bi bi-calendar-check"></i> Agendar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { apiEnviar } from "../../lib/api";
+
+  const dlg = document.getElementById("dlgAgendar") as HTMLDialogElement | null;
+  const form = document.getElementById("formAgendar") as HTMLFormElement | null;
+  const error = document.getElementById("agError");
+  const lugar = document.getElementById("agLugarCampo");
+  const notaVirtual = document.getElementById("agNotaVirtual");
+  const guardar = document.getElementById("agGuardar") as HTMLButtonElement | null;
+  let postulacionId = "";
+
+  // Hoy en Colombia (AAAA-MM-DD) para no dejar elegir días pasados
+  const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+
+  const mostrarError = (texto: string) => {
+    if (!error) return;
+    error.textContent = texto;
+    error.hidden = !texto;
+  };
+
+  // cambio: /Empresa/Postulaciones?agendar=<id> abre la ventana de agendar sola
+  {
+    const pedido = new URLSearchParams(location.search).get("agendar");
+    if (pedido) {
+      history.replaceState(null, "", location.pathname);
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-agendar="${CSS.escape(pedido)}"]`)?.click(), 300);
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const boton = (e.target as HTMLElement).closest<HTMLElement>("[data-agendar]");
+    if (!boton || !dlg || !form) return;
+    postulacionId = boton.dataset.agendar ?? "";
+    form.reset();
+    mostrarError("");
+    if (lugar) lugar.hidden = true;
+    if (notaVirtual) notaVirtual.hidden = false;
+    const fecha = document.getElementById("agFecha") as HTMLInputElement | null;
+    if (fecha) {
+      fecha.min = hoy();
+      fecha.value = hoy();
+    }
+    const sub = document.getElementById("dlgAgendarSub");
+    if (sub) sub.textContent = `${boton.dataset.nombre ?? ""}${boton.dataset.oferta ? ` · ${boton.dataset.oferta}` : ""}`;
+    dlg.showModal();
+  });
+
+  form?.addEventListener("change", (e) => {
+    const campo = e.target as HTMLInputElement;
+    if (campo.name !== "modalidad") return;
+    const presencial = campo.value === "Presencial";
+    if (lugar) lugar.hidden = !presencial;
+    if (notaVirtual) notaVirtual.hidden = presencial;
+  });
+
+  document.getElementById("agCancelar")?.addEventListener("click", () => dlg?.close());
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!form || !guardar) return;
+    const datos = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
+    if (!datos.fecha || !datos.hora) return mostrarError("Elige la fecha y la hora de la entrevista.");
+    if (datos.modalidad === "Presencial" && (datos.lugar ?? "").trim().length < 5) {
+      return mostrarError("Escribe la dirección de la entrevista presencial.");
+    }
+
+    guardar.disabled = true;
+    mostrarError("");
+    const r = await apiEnviar("POST", `/api/empresa/postulaciones/${encodeURIComponent(postulacionId)}/entrevista`, {
+      ...datos,
+      duracionMinutos: Number(datos.duracionMinutos),
+    });
+    guardar.disabled = false;
+
+    if (!r.ok) {
+      const msg = r.data?.error;
+      return mostrarError(Array.isArray(msg) ? msg.join(". ") : msg || "No se pudo agendar la entrevista.");
+    }
+    dlg?.close();
+    // Lleva a la lista de entrevistas, donde ya aparece la nueva
+    window.location.href = "/Empresa/Entrevistas?nueva=1";
+  });
+</script>

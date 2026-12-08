@@ -64,7 +64,7 @@ body.modal-open {
 
   border-radius: 22px;
 
-  background: #fff;
+  background: var(--surface, #fff);
 
   box-shadow:
     0 30px 80px
@@ -250,7 +250,7 @@ body.modal-open {
 
   object-fit: cover;
 
-  background: #edf1ef;
+  background: var(--fondo-fijo, #edf1ef);
 }
 
 
@@ -404,7 +404,7 @@ body.modal-open {
 
   border-radius: 12px;
 
-  background: #fff;
+  background: var(--surface, #fff);
 
   color: var(--text);
 
@@ -532,7 +532,7 @@ body.modal-open {
 
   margin-bottom: 7px;
 
-  color: #52605b;
+  color: var(--texto-fijo, #52605b);
 
   font-size: 0.7rem;
 
@@ -552,7 +552,7 @@ body.modal-open {
 
   outline: none;
 
-  background: #fff;
+  background: var(--surface, #fff);
 
   color: var(--text);
 
@@ -700,7 +700,7 @@ body.modal-open {
 
   margin-bottom: 5px;
 
-  color: #66736e;
+  color: var(--texto-fijo, #66736e);
 
   font-size: 0.65rem;
 }
@@ -785,9 +785,9 @@ body.modal-open {
 .secondary-button {
   border: 1px solid #d8e2dd;
 
-  background: #fff;
+  background: var(--surface, #fff);
 
-  color: #65716d;
+  color: var(--texto-fijo, #65716d);
 }
 
 

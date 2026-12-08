@@ -5,6 +5,7 @@
 // citas pagadas con Wompi o con paquete, y paquetes comprados.
 // =====================================================================
 import Menu from "./menuPac.astro";
+import RecortarHistorial from "../Comun/RecortarHistorial.astro"; // cambio: historial de los últimos 30 días + "Ver anteriores"
 import { apiGet, pesos } from "../../lib/api";
 import "./pagos.css";
 
@@ -26,6 +27,7 @@ const textoFecha = (t: string) => (t ? `${+t.slice(8, 10)} ${MESES[+t.slice(5, 7
 
 const pagos = (datos?.pagos ?? []).map((p) => ({
   ...p,
+  fechaRaw: p.fecha, // cambio: fecha original (para el historial de 30 días)
   fecha: textoFecha(p.fecha),
   psicologo: p.detalle,
   // En el recibo se muestra la referencia de Wompi si existe
@@ -45,6 +47,7 @@ const clase: Record<string, string> = { Aprobado: "ok", Rechazado: "mal", Pendie
 ---
 
 <Menu />
+  <RecortarHistorial />
 
 <main class="pac-page">
   <div class="pac-contenido">
@@ -90,12 +93,12 @@ const clase: Record<string, string> = { Aprobado: "ok", Rechazado: "mal", Pendie
               <th></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody data-historial>
             {pagos.length === 0 && (
               <tr><td colspan="6" class="pac-muted">Todavía no tienes pagos. Cuando pagues una cita o un paquete, aparecerá aquí.</td></tr>
             )}
             {pagos.map((p) => (
-              <tr>
+              <tr data-hfecha={p.fechaRaw}>
                 <td>{p.fecha}</td>
                 <td>
                   <strong>{p.concepto}</strong>

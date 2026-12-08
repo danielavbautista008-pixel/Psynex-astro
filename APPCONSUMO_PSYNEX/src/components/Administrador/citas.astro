@@ -106,7 +106,7 @@ import "./citas.css";
 
       <div id="listaCitas"></div>
 
-      <div id="citasVacio" style="display:none; padding: 32px; text-align:center; color:#64748b;">
+      <div id="citasVacio" style="display:none; padding: 32px; text-align:center; color:var(--texto-fijo, #64748b);">
         No hay citas para mostrar
       </div>
     </section>
@@ -319,7 +319,7 @@ import "./citas.css";
       console.error(err);
       if (listaCitas) {
         listaCitas.innerHTML =
-          `<p style="padding:24px;color:#dc2626;">No se pudieron cargar las citas. ¿Está corriendo el servidor en el puerto 8001?</p>`;
+          `<p style="padding:24px;color:var(--texto-fijo, #dc2626);">No se pudieron cargar las citas. ¿Está corriendo el servidor en el puerto 8001?</p>`;
       }
     }
   }

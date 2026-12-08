@@ -358,7 +358,7 @@
     #8b5cf6 12%,
     var(--surface)
   );
-  color: #7c3aed;
+  color: var(--texto-fijo, #7c3aed);
 }
 
 
@@ -368,7 +368,7 @@
     #3b82f6 12%,
     var(--surface)
   );
-  color: #2563eb;
+  color: var(--texto-fijo, #2563eb);
 }
 
 
@@ -801,31 +801,31 @@ body.modal-abierto {
 
 
 .icon-paciente {
-  background: #f0eaff;
-  color: #7c3aed;
+  background: var(--fondo-fijo, #f0eaff);
+  color: var(--texto-fijo, #7c3aed);
 }
 
 
 .icon-psicologo {
-  background: #e8f1ff;
-  color: #2563eb;
+  background: var(--fondo-fijo, #e8f1ff);
+  color: var(--texto-fijo, #2563eb);
 }
 
 
 .icon-empresa {
-  background: #fff4df;
+  background: var(--fondo-fijo, #fff4df);
   color: #d97706;
 }
 
 
 .icon-activo {
-  background: #e7f7ef;
-  color: #21864d;
+  background: var(--fondo-fijo, #e7f7ef);
+  color: var(--texto-fijo, #21864d);
 }
 
 
 .icon-inactivo {
-  background: #fdecec;
+  background: var(--fondo-fijo, #fdecec);
   color: #dc4545;
 }
 
@@ -935,7 +935,7 @@ body.modal-abierto {
 
 
 .btn-danger-outline:hover {
-  background: #fff1f1;
+  background: var(--fondo-fijo, #fff1f1);
 }
 
 
@@ -979,7 +979,7 @@ body.modal-abierto {
 
   border-radius: 9px;
 
-  background: #fff0f0;
+  background: var(--fondo-fijo, #fff0f0);
 
   color: #d94a4a;
 }
@@ -1070,7 +1070,7 @@ body.modal-abierto {
 
   border-radius: 14px;
 
-  background: #fff0f1;
+  background: var(--fondo-fijo, #fff0f1);
 
   color: #dc4545;
 

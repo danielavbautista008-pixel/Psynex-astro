@@ -125,6 +125,12 @@
   border-color: var(--primary);
 }
 
+/* cambio: con el logo de la empresa, fondo claro para que se vea completo */
+.nav-logo-img.con-logo {
+  background: var(--surface);
+  padding: 0;
+}
+
 .perfil-foto-nav {
   width: 28px;
   height: 28px;
@@ -180,7 +186,7 @@
 
 .btn-logout:hover {
   background: rgba(230, 57, 70, 0.08);
-  color: #d62828;
+  color: var(--texto-fijo, #d62828);
 }
 
 /* RESPONSIVE */

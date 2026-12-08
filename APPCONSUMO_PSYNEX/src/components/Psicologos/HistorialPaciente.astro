@@ -1,5 +1,6 @@
 ---
 import "./HistorialPaciente.css";
+import RecortarHistorial from "../Comun/RecortarHistorial.astro"; // cambio: historial de los últimos 30 días + "Ver anteriores"
 ---
 
 <div
@@ -41,6 +42,11 @@ import "./HistorialPaciente.css";
         </div>
 
       </div>
+
+      <!-- cambio: descargar el historial en PDF -->
+      <a class="history-pdf" id="historyPdf" href="/Psicologos/Pacientes" target="_blank" rel="noopener" title="Descargar historial en PDF">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF
+      </a>
 
       <button
         type="button"
@@ -137,7 +143,7 @@ import "./HistorialPaciente.css";
       >
 
         <!-- Se llena con las citas reales del paciente -->
-        <div class="timeline" id="historyTimeline"></div>
+        <div class="timeline" id="historyTimeline" data-historial></div>
 
       </section>
 
@@ -156,6 +162,12 @@ import "./HistorialPaciente.css";
 
             <small id="historyUpdated"></small>
           </div>
+
+          <!-- cambio: gráfica de evolución de PHQ-9 y GAD-7 (RF-109 y RF-110) -->
+          <div class="follow-up-block" id="historyEvolucion"></div>
+
+          <!-- cambio: diario de ánimo (solo lo que el paciente decidió compartir) + consentimiento -->
+          <div class="follow-up-block dp-bloque" id="historyDiario"></div>
 
           <div class="follow-up-block">
 
@@ -204,6 +216,8 @@ import "./HistorialPaciente.css";
   </div>
 </div>
 
+
+<RecortarHistorial />
 
 <script>
   const tabs =

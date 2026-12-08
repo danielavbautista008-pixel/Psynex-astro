@@ -37,6 +37,9 @@ export interface Postulacion {
     cartaPresentacion: string;
   };
   documentos: DocumentoPostulacion[];
+  // cambio: entrevista programada y opiniones de las empresas
+  entrevista: { fechaHora: string; modalidad: string } | null;
+  opinionesEmpresas: { promedio: number | null; total: number };
 }
 
 export async function cargarPostulaciones(cookie: string | null): Promise<Postulacion[]> {

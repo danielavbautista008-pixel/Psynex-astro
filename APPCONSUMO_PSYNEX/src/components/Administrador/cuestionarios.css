@@ -433,35 +433,35 @@ button:disabled {
 
 
 .categoria-purple {
-    background: #eee5ff;
+    background: var(--fondo-fijo, #eee5ff);
 
-    color: #8d55d7;
+    color: var(--texto-fijo, #8d55d7);
 }
 
 
 .categoria-blue {
-    background: #e5efff;
+    background: var(--fondo-fijo, #e5efff);
 
     color: #4d89ec;
 }
 
 
 .categoria-orange {
-    background: #fff0da;
+    background: var(--fondo-fijo, #fff0da);
 
     color: #f19a15;
 }
 
 
 .categoria-green {
-    background: #e2f8ee;
+    background: var(--fondo-fijo, #e2f8ee);
 
     color: #18ad76;
 }
 
 
 .categoria-pink {
-    background: #fde8f3;
+    background: var(--fondo-fijo, #fde8f3);
 
     color: #d867a0;
 }
@@ -545,7 +545,7 @@ button:disabled {
 
 
 .estado-pill.activo {
-    color: #087c51;
+    color: var(--texto-fijo, #087c51);
 
     background: var(--verde-suave);
 }
@@ -557,7 +557,7 @@ button:disabled {
 
 
 .estado-pill.inactivo {
-    color: #c43737;
+    color: var(--texto-fijo, #c43737);
 
     background: var(--rojo-suave);
 }
@@ -677,9 +677,9 @@ button:disabled {
 .btn-card.eliminar:hover {
     border-color: #e54848;
 
-    background: #fff2f2;
+    background: var(--fondo-fijo, #fff2f2);
 
-    color: #d93636;
+    color: var(--texto-fijo, #d93636);
 }
 
 
@@ -729,7 +729,7 @@ button:disabled {
 
     border-radius: 50%;
 
-    background: white;
+    background: var(--surface, white);
 
     box-shadow:
         0 2px 5px rgba(0,0,0,.15);
@@ -981,30 +981,30 @@ button:disabled {
 
 
 .resumen-icon.purple {
-    color: #8251d0;
+    color: var(--texto-fijo, #8251d0);
 
-    background: #eee5ff;
+    background: var(--fondo-fijo, #eee5ff);
 }
 
 
 .resumen-icon.green {
     color: #0da56b;
 
-    background: #e0f8ee;
+    background: var(--fondo-fijo, #e0f8ee);
 }
 
 
 .resumen-icon.red {
     color: #e54848;
 
-    background: #fde5e5;
+    background: var(--fondo-fijo, #fde5e5);
 }
 
 
 .resumen-icon.blue {
     color: #4b86e9;
 
-    background: #e6efff;
+    background: var(--fondo-fijo, #e6efff);
 }
 
 
@@ -1090,23 +1090,23 @@ button:disabled {
 
 
 .accion-icon.purple {
-    color: #8251d0;
+    color: var(--texto-fijo, #8251d0);
 
-    background: #eee5ff;
+    background: var(--fondo-fijo, #eee5ff);
 }
 
 
 .accion-icon.green {
     color: #0da56b;
 
-    background: #e0f8ee;
+    background: var(--fondo-fijo, #e0f8ee);
 }
 
 
 .accion-icon.red {
     color: #e54848;
 
-    background: #fde5e5;
+    background: var(--fondo-fijo, #fde5e5);
 }
 
 
@@ -1791,7 +1791,7 @@ body.modal-abierto {
     width: 54px;
     height: 54px;
     border-radius: 16px;
-    background: #fde8e8;
+    background: var(--fondo-fijo, #fde8e8);
     color: #e53935;
     display: flex;
     align-items: center;
@@ -1824,10 +1824,10 @@ body.modal-abierto {
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
-    background: #fff8ec;
+    background: var(--fondo-fijo, #fff8ec);
     border: 1px solid #fde3b8;
     border-radius: 10px;
-    color: #b45309;
+    color: var(--texto-fijo, #b45309);
     font-size: 11px;
     text-align: left;
     margin-bottom: 20px;
@@ -1892,7 +1892,7 @@ body.modal-abierto {
 }
 
 .estadistica-icon.purple {
-    color: #8251d0;
+    color: var(--texto-fijo, #8251d0);
     background: var(--morado-suave);
 }
 
@@ -1989,9 +1989,9 @@ body.modal-abierto {
     font-weight: 600;
 }
 
-.nivel-badge.leve { color: #15803d; }
-.nivel-badge.moderado { color: #b45309; }
-.nivel-badge.severo { color: #b91c1c; }
+.nivel-badge.leve { color: var(--texto-fijo, #15803d); }
+.nivel-badge.moderado { color: var(--texto-fijo, #b45309); }
+.nivel-badge.severo { color: var(--texto-fijo, #b91c1c); }
 
 .porcentaje-val {
     font-weight: 700;

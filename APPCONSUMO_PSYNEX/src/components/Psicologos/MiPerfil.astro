@@ -1,6 +1,8 @@
 
 ---
 import NavbarPsicologo from "../Menu/NavbarPsicologo.astro";
+import CuentaSeguridad from "../Comun/CuentaSeguridad.astro"; // cambio: seguridad de la cuenta
+import PqrsUsuario from "../Comun/PqrsUsuario.astro"; // cambio: PQRS
 import { apiGet, API_URL, pesos } from "../../lib/api";
 import "./MiPerfil.css";
 
@@ -62,6 +64,11 @@ for (const e of catalogo) {
 }
 
 const precio = Number(perfil?.PrecioPorHora ?? 0);
+// cambio: precios por tipo de cita (vacío = el mismo de la individual)
+const precioPareja = Number(perfil?.PrecioPareja ?? 0);
+const precioFamiliar = Number(perfil?.PrecioFamiliar ?? 0);
+// cambio: citas voluntarias — el psicólogo elige cuántas regala al mes (0 = ninguna)
+const citasVoluntarias = Number(perfil?.CitasVoluntariasMes ?? 0);
 const urlFoto = perfil?.TieneFoto ? `${API_URL}/api/psicologo/perfil/foto?v=${Date.now()}` : null;
 const iniciales = String(nombre).split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 const fotoPorDefecto = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -200,16 +207,41 @@ const datos = {
       </div>
 
       <aside class="mp-column mp-column-side">
+        {/* cambio: la tarjeta "Atención" (modalidad, precios y dirección) se pasó a Agenda.
+           Se deja comentada:
         <section class="mp-card">
           <div class="mp-card-heading">
             <h2>Atención</h2>
-            <button class="mp-button mp-button-small mp-button-outline" type="button" data-open="mp-modal-attention">Editar</button>
+            <div class="mp-heading-acciones">
+              <button class="mp-button mp-button-small mp-button-outline" type="button" data-open="mp-modal-attention">Editar</button>
+              <!-- cambio: botón de tres puntos -> citas voluntarias -->
+              <button class="mp-puntos" type="button" data-open="mp-modal-voluntarias" aria-label="Más opciones: citas voluntarias" title="Citas voluntarias">
+                <i class="bi bi-three-dots" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
           <dl class="mp-details">
             <div><dt>Modalidad</dt><dd id="mp-mode-display">{textoModalidad(perfil?.Modalidad)}</dd></div>
-            <div><dt>Precio por hora</dt><dd id="mp-price-display">{precio ? pesos(precio) : "Por definir"}</dd></div>
+            <div><dt>Sesión individual</dt><dd id="mp-price-display">{precio ? pesos(precio) : "Por definir"}</dd></div>
+            <!-- cambio: precios de pareja y familia -->
+            <div><dt>Terapia de pareja</dt><dd id="mp-price-pareja-display">{precioPareja ? pesos(precioPareja) : precio ? `${pesos(precio)} (igual a la individual)` : "Por definir"}</dd></div>
+            <div><dt>Terapia familiar</dt><dd id="mp-price-familiar-display">{precioFamiliar ? pesos(precioFamiliar) : precio ? `${pesos(precio)} (igual a la individual)` : "Por definir"}</dd></div>
             <div><dt>Dirección del consultorio</dt><dd id="mp-address-display">{perfil?.Direccion || "Por definir"}</dd></div>
           </dl>
+        </section>
+        */}
+
+        <!-- cambio: citas voluntarias en su propia tarjeta (antes estaba en Atención) -->
+        <section class="mp-card">
+          <div class="mp-card-heading">
+            <h2>Citas voluntarias</h2>
+            <div class="mp-heading-acciones">
+              <button class="mp-puntos" type="button" data-open="mp-modal-voluntarias" aria-label="Más opciones: citas voluntarias" title="Citas voluntarias">
+                <i class="bi bi-three-dots" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <p class="mp-empty">Modalidad, precios y dirección del consultorio ahora se editan en <a href="/Psicologos/Agenda">Agenda</a>.</p>
         </section>
 
         <section class="mp-card">
@@ -222,6 +254,18 @@ const datos = {
             <div><dt>Correo</dt><dd id="mp-email-display">{perfil?.Email || "No configurado"}</dd></div>
           </dl>
           <p class="mp-private-note"><i class="bi bi-eye-slash" aria-hidden="true"></i> No es visible para los pacientes.</p>
+        </section>
+
+        <!-- cambio: seguridad de la cuenta -->
+        <section class="mp-card">
+          <div class="mp-card-heading"><h2>Seguridad</h2></div>
+          <CuentaSeguridad desactivar />
+        </section>
+
+        <!-- cambio: PQRS -->
+        <section class="mp-card">
+          <div class="mp-card-heading"><h2>PQRS</h2></div>
+          <PqrsUsuario rol="Psicologo" />
         </section>
 
         <section class="mp-card mp-public-card">
@@ -354,6 +398,32 @@ const datos = {
   </section>
 
   <!-- 5. Editar atención -->
+  <!-- cambio: CITAS VOLUNTARIAS (se abre con los tres puntos de Atención) -->
+  <section class="mp-modal" id="mp-modal-voluntarias" role="dialog" aria-modal="true" aria-labelledby="mp-voluntarias-title" hidden>
+    <button class="mp-backdrop" type="button" data-close-modal aria-label="Cerrar ventana"></button>
+    <div class="mp-modal-box">
+      <div class="mp-modal-heading">
+        <h2 id="mp-voluntarias-title"><i class="bi bi-heart mp-corazon" aria-hidden="true"></i> Citas voluntarias</h2>
+        <button class="mp-close" type="button" data-close-modal aria-label="Cerrar">×</button>
+      </div>
+      <p class="mp-voluntario-texto">
+        <strong>La decisión es tuya.</strong> Ayuda a personas que hoy no pueden pagar una consulta:
+        elige cuántas citas gratis al mes quieres atender. Los pacientes a los que Psynex les regala
+        una cita gratis podrán escogerte (hasta esa cantidad), y Psynex te paga la consulta completa,
+        sin descuentos.
+      </p>
+      <label class="mp-field">Citas voluntarias al mes
+        <select id="mp-voluntarias">
+          {Array.from({ length: 11 }, (_, n) => (
+            <option value={n} selected={n === citasVoluntarias}>{n === 0 ? "Ninguna por ahora" : `${n} ${n === 1 ? "cita" : "citas"}`}</option>
+          ))}
+        </select>
+      </label>
+      <p class="mp-voluntario-estado" id="mp-voluntarias-estado" aria-live="polite"></p>
+    </div>
+  </section>
+
+  {/* cambio: ventana de Atención comentada (ahora está en Agenda)
   <section class="mp-modal" id="mp-modal-attention" role="dialog" aria-modal="true" aria-labelledby="mp-attention-title" hidden>
     <button class="mp-backdrop" type="button" data-close-modal aria-label="Cerrar ventana"></button>
     <div class="mp-modal-box">
@@ -369,7 +439,10 @@ const datos = {
             <option value="Ambas" selected={perfil?.Modalidad === "Ambas"}>Virtual y presencial</option>
           </select>
         </label>
-        <label class="mp-field">Precio por hora (COP)<input name="price" type="number" min="0" step="1000" placeholder="180000" value={precio || ""} /></label>
+        <label class="mp-field">Precio sesión individual (COP)<input name="price" type="number" min="0" step="1000" placeholder="90000" value={precio || ""} /></label>
+        <!-- cambio: precios por tipo de cita -->
+        <label class="mp-field">Precio terapia de pareja (COP)<input name="pricePareja" type="number" min="0" step="1000" placeholder="Si lo dejas vacío, vale lo mismo que la individual" value={precioPareja || ""} /></label>
+        <label class="mp-field">Precio terapia familiar (COP)<input name="priceFamiliar" type="number" min="0" step="1000" placeholder="Si lo dejas vacío, vale lo mismo que la individual" value={precioFamiliar || ""} /></label>
         <label class="mp-field">Dirección del consultorio<input name="address" maxlength="300" value={perfil?.Direccion ?? ""} /></label>
         <p class="mp-form-message" role="alert"></p>
         <div class="mp-modal-actions">
@@ -379,6 +452,7 @@ const datos = {
       </form>
     </div>
   </section>
+  */}
 
   <!-- 6. Editar contacto -->
   <section class="mp-modal" id="mp-modal-contact" role="dialog" aria-modal="true" aria-labelledby="mp-contact-title" hidden>
@@ -456,7 +530,7 @@ const datos = {
 </div>
 
 <script>
-  import { apiEnviar, textoError, pesos } from "../../lib/api";
+  import { apiEnviar, textoError, pesos, API_URL } from "../../lib/api"; // cambio: + API_URL (citas voluntarias)
 
   const page = document.querySelector<HTMLElement>("#mi-perfil-page");
 
@@ -996,21 +1070,61 @@ const datos = {
 
     // ----------------------------- Atención -----------------------------
     const formAtencion = $<HTMLFormElement>("#mp-form-attention");
+
+    // cambio: CITAS VOLUNTARIAS — se guarda al cambiar la cantidad
+    const selVoluntarias = $<HTMLSelectElement>("#mp-voluntarias");
+    const estadoVoluntarias = document.getElementById("mp-voluntarias-estado");
+    const pintarVoluntarias = (cupo: number, usadas: number) => {
+      if (!estadoVoluntarias) return;
+      estadoVoluntarias.textContent = cupo > 0
+        ? `Este mes llevas ${usadas} de ${cupo}. ¡Gracias por ayudar!`
+        : "Cuando quieras ayudar, elige una cantidad.";
+    };
+    const leerVoluntariado = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/psicologo/voluntariado`, { credentials: "include" });
+        return res.ok ? await res.json() : null;
+      } catch { return null; }
+    };
+    leerVoluntariado().then((d) => {
+      if (!d) return;
+      if (selVoluntarias) selVoluntarias.value = String(d.citasMes ?? 0);
+      pintarVoluntarias(Number(d.citasMes ?? 0), Number(d.usadasMes ?? 0));
+    });
+    selVoluntarias?.addEventListener("change", async () => {
+      const citasMes = Number(selVoluntarias.value);
+      selVoluntarias.disabled = true;
+      const r = await apiEnviar("PUT", "/api/psicologo/voluntariado", { citasMes });
+      selVoluntarias.disabled = false;
+      if (!r.ok) {
+        if (estadoVoluntarias) estadoVoluntarias.textContent = textoError(r.data, "No se pudo guardar");
+        return;
+      }
+      const v = await leerVoluntariado();
+      pintarVoluntarias(citasMes, Number(v?.usadasMes ?? 0));
+      notify(citasMes > 0 ? `Listo: ofreces ${citasMes} ${citasMes === 1 ? "cita voluntaria" : "citas voluntarias"} al mes.` : "Ya no ofreces citas voluntarias.");
+    });
     formAtencion?.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!formAtencion.reportValidity()) return;
 
       const modalidad = fieldValue(formAtencion, "mode");
       const precioPorHora = Number(fieldValue(formAtencion, "price") || 0);
+      // cambio: vacío = null (vale lo mismo que la individual)
+      const precioPareja = fieldValue(formAtencion, "pricePareja") ? Number(fieldValue(formAtencion, "pricePareja")) : null;
+      const precioFamiliar = fieldValue(formAtencion, "priceFamiliar") ? Number(fieldValue(formAtencion, "priceFamiliar")) : null;
       const direccion = fieldValue(formAtencion, "address");
 
       const r = await enviando(formAtencion, () =>
-        apiEnviar("PATCH", "/api/psicologo/perfil", { modalidad, precioPorHora, direccion }));
+        apiEnviar("PATCH", "/api/psicologo/perfil", { modalidad, precioPorHora, precioPareja, precioFamiliar, direccion }));
       if (!r.ok) return errorEn(formAtencion, textoError(r.data, "No se pudo guardar la atención"));
 
       text("mp-mode-display", textoModalidad(modalidad));
       text("mp-mode-summary", textoModalidad(modalidad));
       text("mp-price-display", precioPorHora ? pesos(precioPorHora) : "Por definir");
+      const igual = precioPorHora ? `${pesos(precioPorHora)} (igual a la individual)` : "Por definir";
+      text("mp-price-pareja-display", precioPareja ? pesos(precioPareja) : igual);
+      text("mp-price-familiar-display", precioFamiliar ? pesos(precioFamiliar) : igual);
       text("mp-address-display", direccion || "Por definir");
       closeModal(formAtencion.closest<HTMLElement>(".mp-modal"));
       notify("Información de atención guardada.");

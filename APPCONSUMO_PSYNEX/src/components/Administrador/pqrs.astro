@@ -1,0 +1,220 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — components/Administrador/pqrs.astro
+// PQRS de pacientes, psicólogos y empresas. El administrador:
+//  - ve cuántos días hábiles lleva cada una (máximo 15 por ley),
+//  - la pone "En revisión" o la responde (al usuario le llega la notificación),
+//  - si es una solicitud de cita gratis, puede darla desde aquí.
+// Mismos estilos de "Pagos de empresas".
+// =====================================================================
+import MenuAdmin from "../Menu/MenuAdmin.astro";
+import "../EmpresaBeneficio/beneficio.css";
+import "./pagosempresas.css";
+import { apiGet } from "../../lib/api";
+
+interface Pqrs {
+  id: string; radicado: string; tipo: string; tipoTexto: string; asunto: string; descripcion: string;
+  estado: string; respuesta: string; creadoEn: string; diasHabiles: number;
+  usuarioId: string; usuario: string; email: string; rol: string;
+}
+const datos = await apiGet<{ pqrs: Pqrs[] }>(Astro.request.headers.get("cookie"), "/api/admin/pqrs");
+const lista = datos?.pqrs ?? [];
+const abiertas = lista.filter((p) => p.estado !== "Respondida");
+const vencidas = abiertas.filter((p) => p.diasHabiles > 15).length;
+const fecha = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" });
+const ESTADO: Record<string, { clase: string; texto: string }> = {
+  Recibida: { clase: "", texto: "Recibida" },
+  EnRevision: { clase: "neutro", texto: "En revisión" },
+  Respondida: { clase: "activo", texto: "Respondida" },
+};
+const ROL: Record<string, string> = { Paciente: "Paciente", Psicologo: "Psicólogo", Empresa: "Empresa", Admin: "Admin" };
+---
+
+<div class="pe-page">
+  <MenuAdmin />
+  <main class="pe-content">
+    <header class="pe-header">
+      <div class="pe-header-left">
+        <div class="pe-header-icon"><i class="bi bi-inbox"></i></div>
+        <div>
+          <h1>PQRS</h1>
+          <p>Peticiones, quejas, reclamos y sugerencias. Por ley hay 15 días hábiles para responder.</p>
+        </div>
+      </div>
+    </header>
+
+    {!datos && (
+      <div class="bnf-aviso error"><i class="bi bi-exclamation-circle"></i><div>No se pudieron cargar las PQRS. Revisa que Deno esté encendido.</div></div>
+    )}
+
+    <section class="pe-metricas">
+      <div class="bnf-metrica"><small>Sin responder</small><strong>{abiertas.length}</strong></div>
+      <div class="bnf-metrica"><small>Pasadas de 15 días</small><strong>{vencidas}</strong></div>
+      <div class="bnf-metrica"><small>Respondidas</small><strong>{lista.length - abiertas.length}</strong></div>
+      <div class="bnf-metrica"><small>Total</small><strong>{lista.length}</strong></div>
+    </section>
+
+    <div class="pe-filtros" role="tablist">
+      <button type="button" class="pe-filtro activo" data-filtro="abiertas">Sin responder</button>
+      <button type="button" class="pe-filtro" data-filtro="Respondida">Respondidas</button>
+      <button type="button" class="pe-filtro" data-filtro="todas">Todas</button>
+    </div>
+
+    {lista.length === 0 ? (
+      <section class="bnf-vacio"><i class="bi bi-inbox"></i><h2>No hay PQRS</h2><p>Cuando alguien envíe una desde su perfil, aparecerá aquí.</p></section>
+    ) : (
+      <section class="bnf-card" style="padding:8px 12px">
+        <div class="bnf-tabla-wrap">
+          <table class="bnf-tabla pe-tabla">
+            <thead><tr><th>Radicado</th><th>Quién</th><th>Caso</th><th>Días hábiles</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              {lista.map((p) => (
+                <tr data-estado={p.estado}>
+                  <td><strong>{p.radicado}</strong><br /><span class="pe-espera">{fecha(p.creadoEn)}</span></td>
+                  <td class="pe-empresa"><strong>{p.usuario}</strong><span>{ROL[p.rol] ?? p.rol} · {p.email}</span></td>
+                  <td style="max-width:340px">
+                    <span class="bnf-chip neutro">{p.tipoTexto}</span>
+                    <br /><strong>{p.asunto}</strong>
+                    <br /><span class="pe-espera">{p.descripcion}</span>
+                    {p.respuesta && <div class="pe-espera" style="margin-top:6px"><i class="bi bi-reply"></i> {p.respuesta}</div>}
+                  </td>
+                  <td>
+                    {p.estado === "Respondida"
+                      ? <span class="pe-espera">—</span>
+                      : <span class={`bnf-chip ${p.diasHabiles > 15 ? "rechazado" : p.diasHabiles >= 10 ? "" : "neutro"}`}>{p.diasHabiles} de 15</span>}
+                  </td>
+                  <td><span class={`bnf-chip ${ESTADO[p.estado]?.clase ?? "neutro"}`}>{ESTADO[p.estado]?.texto ?? p.estado}</span></td>
+                  <td>
+                    {p.estado !== "Respondida" && (
+                      <div class="pe-acciones">
+                        <button type="button" class="bnf-btn pequeno" data-responder={p.id} data-radicado={p.radicado} data-usuario={p.usuario} data-asunto={p.asunto} data-estado={p.estado}>Responder</button>
+                        {p.tipo === "CitaGratis" && p.rol === "Paciente" && (
+                          <button type="button" class="bnf-btn pequeno secundario" data-dar-gratis={p.usuarioId} data-pqrs={p.id} data-usuario={p.usuario} data-motivo={`${p.radicado}: ${p.asunto}`.slice(0, 300)}>Dar cita gratis</button>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="pe-espera" id="sinFiltro" hidden style="padding:10px">No hay PQRS con ese filtro.</p>
+        <p class="bnf-error" id="pqrsError" role="alert"></p>
+      </section>
+    )}
+  </main>
+
+  <div class="bnf-overlay" id="modalResponder" aria-hidden="true">
+    <div class="bnf-dialog" role="dialog" aria-modal="true" aria-labelledby="respTitulo">
+      <div class="bnf-dialog-top">
+        <div><h3 id="respTitulo">Responder PQRS</h3><p id="respDe"></p></div>
+        <button type="button" class="bnf-cerrar" data-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="bnf-campo">
+        <label for="respEstado">Estado</label>
+        <select id="respEstado" class="form-select form-select-sm">
+          <option value="EnRevision">En revisión (avisarle que la estamos revisando)</option>
+          <option value="Respondida">Respondida (enviarle la respuesta)</option>
+        </select>
+      </div>
+      <div class="bnf-campo">
+        <label for="respTexto">Respuesta para el usuario</label>
+        <textarea id="respTexto" rows="5" maxlength="2000" placeholder="Ej.: Revisamos tu caso y ya corregimos el cobro. Gracias por avisarnos."></textarea>
+      </div>
+      <p class="bnf-error" id="respError" role="alert"></p>
+      <div class="bnf-dialog-acciones">
+        <button type="button" class="bnf-btn secundario" data-cerrar>Cancelar</button>
+        <button type="button" class="bnf-btn" id="confirmarResp">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { apiEnviar, textoError } from "../../lib/api";
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+  const cerrar = () => document.querySelectorAll(".bnf-overlay.visible").forEach((m) => { m.classList.remove("visible"); m.setAttribute("aria-hidden", "true"); });
+  document.querySelectorAll(".bnf-overlay").forEach((m) => {
+    m.addEventListener("click", (e) => { if (e.target === m) cerrar(); });
+    m.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", cerrar));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
+
+  // Filtros (por defecto: sin responder)
+  const filtrar = (f: string) => {
+    let visibles = 0;
+    document.querySelectorAll<HTMLTableRowElement>("tr[data-estado]").forEach((tr) => {
+      const ok = f === "todas" || (f === "abiertas" ? tr.dataset.estado !== "Respondida" : tr.dataset.estado === f);
+      tr.hidden = !ok;
+      if (ok) visibles++;
+    });
+    const sin = $("sinFiltro");
+    if (sin) sin.hidden = visibles > 0;
+  };
+  document.querySelectorAll<HTMLButtonElement>(".pe-filtro").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".pe-filtro").forEach((x) => x.classList.toggle("activo", x === b));
+      filtrar(b.dataset.filtro ?? "todas");
+    })
+  );
+  filtrar("abiertas");
+
+  // Responder
+  let elegido = "";
+  document.querySelectorAll<HTMLButtonElement>("[data-responder]").forEach((b) =>
+    b.addEventListener("click", () => {
+      elegido = b.dataset.responder ?? "";
+      const d = $("respDe");
+      if (d) d.textContent = `${b.dataset.radicado} · ${b.dataset.usuario} · ${b.dataset.asunto}`;
+      const sel = $<HTMLSelectElement>("respEstado");
+      if (sel) sel.value = b.dataset.estado === "EnRevision" ? "Respondida" : "EnRevision";
+      const t = $<HTMLTextAreaElement>("respTexto");
+      if (t) t.value = "";
+      const e = $("respError");
+      if (e) e.textContent = "";
+      $("modalResponder")?.classList.add("visible");
+      $("modalResponder")?.setAttribute("aria-hidden", "false");
+    })
+  );
+  const boton = $<HTMLButtonElement>("confirmarResp");
+  boton?.addEventListener("click", async () => {
+    const estado = $<HTMLSelectElement>("respEstado")?.value ?? "EnRevision";
+    const respuesta = ($<HTMLTextAreaElement>("respTexto")?.value ?? "").trim();
+    const e = $("respError");
+    if (estado === "Respondida" && respuesta.length < 5) { if (e) e.textContent = "Escribe la respuesta (mínimo 5 caracteres)."; return; }
+    boton.disabled = true;
+    const r = await apiEnviar("PATCH", `/api/admin/pqrs/${elegido}`, respuesta ? { estado, respuesta } : { estado });
+    if (r.ok) return location.reload();
+    if (e) e.textContent = textoError(r.data, "No se pudo guardar");
+    boton.disabled = false;
+  });
+
+  // Dar cita gratis desde una solicitud (y responder la PQRS de una vez)
+  document.querySelectorAll<HTMLButtonElement>("[data-dar-gratis]").forEach((b) => {
+    const original = b.textContent ?? "";
+    let armado = false;
+    b.addEventListener("click", async () => {
+      if (!armado) {
+        armado = true;
+        b.textContent = "¿Confirmar?";
+        setTimeout(() => { armado = false; if (!b.disabled) b.textContent = original; }, 3000);
+        return;
+      }
+      b.disabled = true;
+      const r = await apiEnviar("POST", "/api/admin/solidarias/otorgar", { pacienteUsuarioId: b.dataset.darGratis, motivo: b.dataset.motivo });
+      if (r.ok) {
+        await apiEnviar("PATCH", `/api/admin/pqrs/${b.dataset.pqrs}`, {
+          estado: "Respondida",
+          respuesta: "¡Te dimos una cita gratis! Escoge un psicólogo que diga “Recibe citas gratis” en Especialistas y, al pagar, elige “Usar mi cita gratis”. Tienes 60 días.",
+        });
+        return location.reload();
+      }
+      b.disabled = false;
+      b.textContent = original;
+      const e = $("pqrsError");
+      if (e) e.textContent = textoError(r.data, "No se pudo dar la cita gratis");
+    });
+  });
+</script>

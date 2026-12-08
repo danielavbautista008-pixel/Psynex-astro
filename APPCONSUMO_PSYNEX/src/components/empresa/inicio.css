@@ -55,7 +55,7 @@ body {
   }
 
   .metric-card {
-    background: #ffffff;
+    background: var(--surface, #ffffff);
     border-radius: 16px;
     padding: 15px;
     display: flex;
@@ -68,7 +68,7 @@ body {
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    background-color: #fcf8f4;
+    background-color: var(--fondo-fijo, #fcf8f4);
     color: var(--primary, #c69a63);
     display: flex;
     align-items: center;
@@ -123,7 +123,7 @@ body {
   }
 
   .action-card {
-    background: #ffffff;
+    background: var(--surface, #ffffff);
     border-radius: 16px;
     padding: 20px;
     display: flex;
@@ -141,7 +141,7 @@ body {
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    background-color: #fcf8f4;
+    background-color: var(--fondo-fijo, #fcf8f4);
     color: var(--primary, #c69a63);
     display: flex;
     align-items: center;
@@ -187,7 +187,7 @@ body {
 
   /* 3. Estilos de la Tabla */
   .table-card-container {
-    background: #ffffff;
+    background: var(--surface, #ffffff);
     border-radius: 16px;
     padding: 28px;
     box-shadow: 0 4px 20px rgba(75, 52, 37, 0.158);
@@ -256,12 +256,12 @@ body {
   }
 
   .status-badge.pending {
-    background-color: #fdf5eb;
+    background-color: var(--fondo-fijo, #fdf5eb);
     color: #d79a4a;
   }
 
   .status-badge.reviewed {
-    background-color: #ebf3fc;
+    background-color: var(--fondo-fijo, #ebf3fc);
     color: #4a8cd8;
   }
 

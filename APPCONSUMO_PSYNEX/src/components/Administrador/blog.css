@@ -492,16 +492,16 @@
 
 .resumen-purple .resumen-icon {
 
-  background: #eee8ff;
+  background: var(--fondo-fijo, #eee8ff);
 
-  color: #7952e8;
+  color: var(--texto-fijo, #7952e8);
 
 }
 
 
 .resumen-green .resumen-icon {
 
-  background: #dcf7eb;
+  background: var(--fondo-fijo, #dcf7eb);
 
   color: #1ba36b;
 
@@ -510,7 +510,7 @@
 
 .resumen-orange .resumen-icon {
 
-  background: #fff0d8;
+  background: var(--fondo-fijo, #fff0d8);
 
   color: #d68b16;
 
@@ -519,7 +519,7 @@
 
 .resumen-blue .resumen-icon {
 
-  background: #e5efff;
+  background: var(--fondo-fijo, #e5efff);
 
   color: #4b87df;
 
@@ -868,7 +868,7 @@
 
   background: rgba(255,255,255,.9);
 
-  color: #30303a;
+  color: var(--texto-fijo, #30303a);
 
   cursor: pointer;
 
@@ -1075,7 +1075,7 @@
 
 .estado-publicado {
 
-  background: #dcf7eb;
+  background: var(--fondo-fijo, #dcf7eb);
 
   color: #168b59;
 
@@ -1084,7 +1084,7 @@
 
 .estado-borrador {
 
-  background: #fff1d7;
+  background: var(--fondo-fijo, #fff1d7);
 
   color: #b97800;
 
@@ -1093,7 +1093,7 @@
 
 .estado-programada {
 
-  background: #e5efff;
+  background: var(--fondo-fijo, #e5efff);
 
   color: #3d79d0;
 

@@ -2,6 +2,8 @@
 import MenuE from "./menuE.astro";
 import VentanasEmpresa from "./VentanasEmpresa.astro"; // cambio: ventanas emergentes
 import "./perfil.css";
+import CuentaSeguridad from "../Comun/CuentaSeguridad.astro"; // cambio: seguridad de la cuenta
+import PqrsUsuario from "../Comun/PqrsUsuario.astro"; // cambio: PQRS
 ---
 
 <div class="landing-container">
@@ -15,6 +17,8 @@ import "./perfil.css";
                 <p>Gestiona la información de tu empresa.</p>
             </div>
 
+            <!-- cambio: columna izquierda = logo + seguridad (antes la seguridad quedaba muy abajo) -->
+            <div class="perfil-col">
             <!-- Tarjeta Izquierda: Avatar / Logo -->
             <div class="perfil-avatar-card">
                 <div class="avatar-uploader-zone">
@@ -53,6 +57,16 @@ import "./perfil.css";
                 </div>
             </div>
 
+                <!-- cambio: seguridad de la cuenta -->
+            <div class="seguridad-empresa">
+                <h2>Seguridad</h2>
+                <CuentaSeguridad desactivar />
+            </div>
+
+            </div>
+
+            <!-- cambio: columna derecha = formulario + PQRS -->
+            <div class="perfil-col">
             <!-- Tarjeta Derecha: Formulario -->
             <div class="perfil-form-card">
                 <!-- Mensajes de Alerta -->
@@ -144,6 +158,13 @@ import "./perfil.css";
                         </button>
                     </div>
                 </form>
+            </div>
+
+            <!-- cambio: PQRS -->
+            <div class="seguridad-empresa">
+                <h2>PQRS</h2>
+                <PqrsUsuario rol="Empresa" />
+            </div>
             </div>
         </div>
     </main>
@@ -382,235 +403,3 @@ import "./perfil.css";
         if (alertaError) alertaError.style.display = "none";
     }
 </script>
-
-<!-- =====================================================================
-     CÓDIGO ORIGINAL (amiga) — se deja tal cual, solo comentado, para no borrar su trabajo.
-     Usaba el puerto 8000 y un "usuarioId" en sessionStorage que nunca se guardaba, por eso salía "Sin Sesión Activa".
-     La versión activa (arriba) es la CONEXIÓN (empresa.e).
-     =====================================================================
-<script>
-    const API_URL = "http://localhost:8000/api";
-    alert("Recuerda que esta es una versión de prueba. Algunas funciones pueden no estar disponibles.");
-    // Referencias DOM
-    const headerTitulo = document.getElementById(
-        "header-titulo",
-    ) as HTMLHeadingElement;
-    const nombreTitle = document.getElementById(
-        "empresa-nombre-title",
-    ) as HTMLHeadingElement;
-    const avatarPreview = document.getElementById(
-        "avatar-preview",
-    ) as HTMLImageElement;
-    const fileInput = document.getElementById(
-        "file-input-logo",
-    ) as HTMLInputElement;
-    const btnTriggerFile = document.getElementById(
-        "btn-trigger-file",
-    ) as HTMLButtonElement;
-
-    // Campos del formulario
-    const inputNombre = document.getElementById(
-        "nombre-empresa",
-    ) as HTMLInputElement;
-    const inputNit = document.getElementById("nit") as HTMLInputElement;
-    const selectSector = document.getElementById("sector") as HTMLSelectElement;
-    const inputDescripcion = document.getElementById(
-        "descripcion-empresa",
-    ) as HTMLTextAreaElement;
-    const inputSitioWeb = document.getElementById(
-        "sitio-web",
-    ) as HTMLInputElement;
-    const inputTelefono = document.getElementById(
-        "telefono",
-    ) as HTMLInputElement;
-    const btnGuardar = document.getElementById(
-        "btn-guardar",
-    ) as HTMLButtonElement;
-    const form = document.getElementById("perfil-form") as HTMLFormElement;
-
-    // Alertas
-    const alertaExito = document.getElementById(
-        "alerta-exito",
-    ) as HTMLDivElement;
-    const alertaError = document.getElementById(
-        "alerta-error",
-    ) as HTMLDivElement;
-    const textoExito = document.getElementById(
-        "texto-exito",
-    ) as HTMLSpanElement;
-    const textoError = document.getElementById(
-        "texto-error",
-    ) as HTMLSpanElement;
-
-    let empresaData: any = null;
-    let logoBase64: string | null = null;
-
-    document.addEventListener("DOMContentLoaded", async () => {
-        await cargarPerfil();
-
-        // Evento disparador del File Input
-        btnTriggerFile?.addEventListener("click", () => {
-            fileInput?.click();
-        });
-
-        // Evento al seleccionar archivo de imagen
-        fileInput?.addEventListener("change", procesarImagen);
-
-        // Evento Submit del formulario
-        form?.addEventListener("submit", guardarCambios);
-    });
-
-    async function cargarPerfil() {
-        const usuarioId = sessionStorage.getItem("usuarioId");
-
-        if (!usuarioId) {
-            mostrarError("No se pudo identificar la sesión de la empresa.");
-            if (headerTitulo) headerTitulo.textContent = "Sin Sesión Activa";
-            return;
-        }
-
-        try {
-            const res = await fetch(`${API_URL}/empresa/usuario/${usuarioId}`);
-            if (!res.ok)
-                throw new Error("Error al obtener los datos de la empresa");
-
-            empresaData = await res.json();
-
-            // Mapear datos a la interfaz
-            console.log("Datos de la empresa:", empresaData);
-            if (empresaData) {
-                if (headerTitulo)
-                    headerTitulo.textContent =
-                        empresaData.nombreEmpresa || "Empresa";
-                if (nombreTitle)
-                    nombreTitle.textContent =
-                        empresaData.nombreEmpresa || "Empresa";
-
-                if (inputNombre)
-                    inputNombre.value = empresaData.nombreEmpresa || "";
-                if (inputNit) inputNit.value = empresaData.nit || "";
-                if (selectSector)
-                    selectSector.value = empresaData.Sector || "Salud";
-                if (inputDescripcion)
-                    inputDescripcion.value = empresaData.Descripcion || "";
-                if (inputSitioWeb)
-                    inputSitioWeb.value = empresaData.SitioWeb || "";
-                if (inputTelefono)
-                    inputTelefono.value = empresaData.Telefono || "";
-
-                if (empresaData.logo) {
-                    avatarPreview.src = empresaData.Logo;
-                    logoBase64 = empresaData.Logo;
-                }
-            }
-        } catch (err) {
-            console.error(err);
-            mostrarError("Error al cargar los datos de la empresa.");
-            if (headerTitulo) headerTitulo.textContent = "Error al cargar";
-        }
-    }
-
-    function procesarImagen(e: Event) {
-        const target = e.target as HTMLInputElement;
-        const file = target.files?.[0];
-
-        if (file) {
-            // Validar tamaño máx. 5MB
-            if (file.size > 5 * 1024 * 1024) {
-                mostrarError("La imagen no debe superar los 5MB.");
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const result = event.target?.result as string;
-                avatarPreview.src = result;
-                logoBase64 = result;
-
-                // Dispatch evento personalizado para actualizar fotos en otros componentes (Navbar/Menú)
-                window.dispatchEvent(
-                    new CustomEvent("fotoPerfilActualizada", {
-                        detail: { logo: result },
-                    }),
-                );
-            };
-            reader.readAsDataURL(file);
-        }
-    }
-
-    async function guardarCambios(e: Event) {
-        e.preventDefault();
-        ocultarAlertas();
-
-        // cambio: la ventana emergente muestra por qué no se pudo guardar
-        if (!empresaData) {
-            mostrarError("No se pudo identificar tu empresa. Cierra sesión y vuelve a entrar.");
-            return;
-        }
-
-        btnGuardar.disabled = true;
-        btnGuardar.textContent = "Guardando...";
-
-        const payload = {
-            ...empresaData,
-            NombreEmpresa: inputNombre.value,
-            Nit: inputNit.value,
-            Sector: selectSector.value,
-            Descripcion: inputDescripcion.value,
-            SitioWeb: inputSitioWeb.value,
-            Telefono: inputTelefono.value,
-            Logo: logoBase64 || empresaData.Logo,
-        };
-
-        try {
-            const res = await fetch(
-                `${API_URL}/empresa/${empresaData.id || empresaData.PerfilId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                },
-            );
-
-            if (!res.ok) throw new Error("Error al guardar los cambios.");
-
-            mostrarExito("Cambios guardados con éxito.");
-
-            // Actualizar encabezados
-            if (headerTitulo) headerTitulo.textContent = payload.NombreEmpresa;
-            if (nombreTitle) nombreTitle.textContent = payload.NombreEmpresa;
-        } catch (err) {
-            console.error(err);
-            mostrarError("Ocurrió un error al intentar guardar los cambios.");
-        } finally {
-            btnGuardar.disabled = false;
-            btnGuardar.textContent = "Guardar Cambios";
-        }
-    }
-
-    function mostrarExito(msj: string) {
-        if (alertaExito && textoExito) {
-            textoExito.textContent = msj;
-            alertaExito.style.display = "flex";
-        }
-        // cambio: avisa a la ventana emergente
-        window.dispatchEvent(new CustomEvent("empresa:resultado", { detail: { ok: true, mensaje: msj } }));
-    }
-
-    function mostrarError(msj: string) {
-        if (alertaError && textoError) {
-            textoError.textContent = msj;
-            alertaError.style.display = "flex";
-        }
-        // cambio: avisa a la ventana emergente
-        window.dispatchEvent(new CustomEvent("empresa:resultado", { detail: { ok: false, mensaje: msj } }));
-    }
-
-    function ocultarAlertas() {
-        if (alertaExito) alertaExito.style.display = "none";
-        if (alertaError) alertaError.style.display = "none";
-    }
-</script>
--->

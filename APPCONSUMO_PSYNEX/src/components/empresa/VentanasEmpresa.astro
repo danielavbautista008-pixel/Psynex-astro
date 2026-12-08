@@ -54,6 +54,25 @@ import { API_URL } from "../../lib/api";
   </div>
 
   <!-- 2. Enviar mensaje -->
+  <!-- cambio: SIGUIENTE PASO después de aceptar a un postulante -->
+  <div class="ve-fondo" id="veSiguiente" hidden>
+    <section class="ve-caja" role="dialog" aria-modal="true" aria-labelledby="veSiguienteTitulo">
+      <button type="button" class="ve-cerrar" data-ve-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      <div class="ve-siguiente-icono"><i class="bi bi-check2-circle"></i></div>
+      <h3 id="veSiguienteTitulo">¡Postulante aceptado!</h3>
+      <p class="ve-sub" id="veSiguienteTexto"></p>
+      <ol class="ve-pasos">
+        <li class="hecho"><b>Revisar la postulación</b><span>Listo.</span></li>
+        <li class="actual"><b>Siguiente paso: agendar la entrevista</b><span>Elige fecha, hora y si es virtual (en la sala de Psynex) o presencial. Al psicólogo le llega una notificación y un correo.</span></li>
+        <li><b>Hacer la entrevista y calificarlo</b><span>Después de la entrevista puedes dejar notas y calificarlo de 1 a 5 estrellas.</span></li>
+      </ol>
+      <div class="ve-acciones">
+        <button type="button" class="ve-btn borde" data-ve-cerrar>Más tarde</button>
+        <button type="button" class="ve-btn" id="veSiguienteAgendar"><i class="bi bi-calendar-plus"></i> Agendar entrevista</button>
+      </div>
+    </section>
+  </div>
+
   <div class="ve-fondo" id="veMensaje" hidden>
     <section class="ve-caja" role="dialog" aria-modal="true" aria-labelledby="veMensajeTitulo">
       <button type="button" class="ve-cerrar" data-ve-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
@@ -472,10 +491,45 @@ import { API_URL } from "../../lib/api";
     if (boton) boton.disabled = false;
     const v = $("veDecision");
     if (v) cerrar(v);
+
+    // cambio: al ACEPTAR se muestra cuál es el siguiente paso (agendar la entrevista)
+    if (aceptar) {
+      const t = $("veSiguienteTexto");
+      if (t) t.textContent = `Aceptaste a ${nombreActual}${enviado ? " y le enviaste tu mensaje por el chat" : ""}. Ya pasó a la siguiente fase del proceso.`;
+      const b = $<HTMLButtonElement>("veSiguienteAgendar");
+      if (b) {
+        b.dataset.postulacion = postulacionId ?? "";
+        b.dataset.nombre = nombreActual;
+      }
+      abrir("veSiguiente");
+      return;
+    }
     avisar(
       `${nombreActual} ${aceptar ? "aceptado" : "rechazado"}` +
         (enviado ? " · mensaje enviado por el chat." : mensaje ? " · no se envió el mensaje (no está en tus postulados)." : ".")
     );
+  });
+
+  // cambio: "Agendar entrevista" desde la ventana del siguiente paso.
+  // Si en esta página está la ventana de agendar, se abre ahí mismo; si no,
+  // se va a Postulaciones y se abre sola (?agendar=<id>).
+  $("veSiguienteAgendar")?.addEventListener("click", (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    const id = b.dataset.postulacion ?? "";
+    const v = $("veSiguiente");
+    if (v) cerrar(v);
+    if (!id) return (location.href = "/Empresa/Postulaciones");
+    if (document.getElementById("dlgAgendar")) {
+      const falso = document.createElement("button");
+      falso.dataset.agendar = id;
+      falso.dataset.nombre = b.dataset.nombre ?? "";
+      falso.hidden = true;
+      document.body.append(falso);
+      falso.click();
+      falso.remove();
+    } else {
+      location.href = `/Empresa/Postulaciones?agendar=${encodeURIComponent(id)}`;
+    }
   });
 
   // ---------------- 4. Guardar perfil ----------------
@@ -576,6 +630,21 @@ import { API_URL } from "../../lib/api";
 </script>
 
 <style is:global>
+  /* cambio: ventana del SIGUIENTE PASO al aceptar un postulante */
+  .ve-siguiente-icono { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 8px; border-radius: 50%;
+                        background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); font-size: 28px; }
+  #veSiguiente h3, #veSiguiente .ve-sub { text-align: center; }
+  .ve-pasos { display: grid; gap: 10px; margin: 16px 0 6px; padding: 0; list-style: none; counter-reset: paso; }
+  .ve-pasos li { position: relative; display: grid; gap: 2px; padding: 10px 12px 10px 44px; border: 1px solid var(--border, #e5e5e5);
+                 border-radius: 12px; font-size: 13px; counter-increment: paso; }
+  .ve-pasos li::before { content: counter(paso); position: absolute; left: 12px; top: 10px; display: grid; place-items: center;
+                         width: 22px; height: 22px; border-radius: 50%; background: #e9e9e9; color: #666; font-size: 12px; font-weight: 700; }
+  .ve-pasos li span { font-size: 12px; color: var(--text-muted, #777); }
+  .ve-pasos li.hecho { opacity: .65; }
+  .ve-pasos li.hecho::before { content: "✓"; background: var(--primary); color: var(--on-primary, #fff); }
+  .ve-pasos li.actual { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, transparent); }
+  .ve-pasos li.actual::before { background: var(--primary); color: var(--on-primary, #fff); }
+
   /* cambio: ventanas emergentes con los colores del tema
      (global porque JavaScript crea algunos elementos; todo usa el prefijo ve-) */
   .ve-fondo {

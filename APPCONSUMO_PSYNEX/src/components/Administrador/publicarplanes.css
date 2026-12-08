@@ -240,16 +240,16 @@
 
 .stat-icon.purple {
 
-    background: #eee7ff;
+    background: var(--fondo-fijo, #eee7ff);
 
-    color: #8057e8;
+    color: var(--texto-fijo, #8057e8);
 
 }
 
 
 .stat-icon.green {
 
-    background: #ddf7eb;
+    background: var(--fondo-fijo, #ddf7eb);
 
     color: #18a46b;
 
@@ -258,7 +258,7 @@
 
 .stat-icon.blue {
 
-    background: #e5efff;
+    background: var(--fondo-fijo, #e5efff);
 
     color: #4b82df;
 
@@ -267,7 +267,7 @@
 
 .stat-icon.yellow {
 
-    background: #fff1d7;
+    background: var(--fondo-fijo, #fff1d7);
 
     color: #d39417;
 
@@ -558,16 +558,16 @@
 
 .plan-purple {
 
-    background: #eee7ff;
+    background: var(--fondo-fijo, #eee7ff);
 
-    color: #8057e8;
+    color: var(--texto-fijo, #8057e8);
 
 }
 
 
 .plan-blue {
 
-    background: #e5efff;
+    background: var(--fondo-fijo, #e5efff);
 
     color: #4b82df;
 
@@ -576,7 +576,7 @@
 
 .plan-green {
 
-    background: #ddf7eb;
+    background: var(--fondo-fijo, #ddf7eb);
 
     color: #18a46b;
 
@@ -615,7 +615,7 @@
 
 .estado-plan.activo {
 
-    background: #dcf7e9;
+    background: var(--fondo-fijo, #dcf7e9);
 
     color: #168a57;
 
@@ -631,9 +631,9 @@
 
 .estado-plan.inactivo {
 
-    background: #eeeeef;
+    background: var(--fondo-fijo, #eeeeef);
 
-    color: #77747b;
+    color: var(--texto-fijo, #77747b);
 
 }
 
@@ -857,23 +857,23 @@
 
 .btn-desactivar {
 
-    background: #f5f3f6;
+    background: var(--fondo-fijo, #f5f3f6);
 
-    color: #716c76;
+    color: var(--texto-fijo, #716c76);
 
 }
 
 
 .btn-desactivar:hover {
 
-    background: #eee9f1;
+    background: var(--fondo-fijo, #eee9f1);
 
 }
 
 
 .btn-activar {
 
-    background: #dcf7e9;
+    background: var(--fondo-fijo, #dcf7e9);
 
     color: #168a57;
 
@@ -1013,16 +1013,16 @@
 
 .empresa-avatar.purple {
 
-    background: #eee7ff;
+    background: var(--fondo-fijo, #eee7ff);
 
-    color: #8057e8;
+    color: var(--texto-fijo, #8057e8);
 
 }
 
 
 .empresa-avatar.green {
 
-    background: #ddf7eb;
+    background: var(--fondo-fijo, #ddf7eb);
 
     color: #18a46b;
 
@@ -1031,7 +1031,7 @@
 
 .empresa-avatar.blue {
 
-    background: #e5efff;
+    background: var(--fondo-fijo, #e5efff);
 
     color: #4b82df;
 
@@ -1040,7 +1040,7 @@
 
 .empresa-avatar.orange {
 
-    background: #fff0d9;
+    background: var(--fondo-fijo, #fff0d9);
 
     color: #d48a18;
 
@@ -1088,16 +1088,16 @@
 
 .plan-pill.purple {
 
-    background: #eee7ff;
+    background: var(--fondo-fijo, #eee7ff);
 
-    color: #8057e8;
+    color: var(--texto-fijo, #8057e8);
 
 }
 
 
 .plan-pill.blue {
 
-    background: #e5efff;
+    background: var(--fondo-fijo, #e5efff);
 
     color: #4b82df;
 
@@ -1152,7 +1152,7 @@
 
 .pago-estado.pagado {
 
-    background: #dcf7e9;
+    background: var(--fondo-fijo, #dcf7e9);
 
     color: #168a57;
 
@@ -1161,7 +1161,7 @@
 
 .pago-estado.pendiente {
 
-    background: #fff2d6;
+    background: var(--fondo-fijo, #fff2d6);
 
     color: #b87900;
 

@@ -1,0 +1,353 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — components/Administrador/pagospsicologos.astro
+// PAGOS A PSICÓLOGOS: por cada psicólogo, cuánto se le ha pagado, cuánto se
+// le debe (citas ya realizadas) y cuánto está cobrado de citas que todavía
+// no pasan. El admin hace la transferencia en el banco y aquí la registra
+// (con el número del comprobante); al psicólogo le llega una notificación.
+// Usa los mismos estilos de "Pagos de empresas".
+// =====================================================================
+import MenuAdmin from "../Menu/MenuAdmin.astro";
+import "../EmpresaBeneficio/beneficio.css";
+import "./pagosempresas.css";
+import { apiGet, pesos } from "../../lib/api";
+
+interface Fila {
+  PerfilId: string; Nombre: string; Email: string;
+  CitasPagadas: number; TotalPagado: number;
+  CitasPorTransferir: number; PorTransferir: number;
+  CitasPorRealizar: number; PorRealizar: number;
+  UltimaTransferencia: string | null;
+  CuentaId: string | null; Banco: string | null; TipoCuenta: string | null;
+  NumeroCuenta: string | null; TitularCuenta: string | null; CuentaVerificada: number | null;
+}
+
+const datos = await apiGet<{ psicologos: Fila[] }>(Astro.request.headers.get("cookie"), "/api/admin/finanzas/psicologos");
+const psicologos = (datos?.psicologos ?? []).map((p) => ({
+  ...p,
+  CitasPagadas: Number(p.CitasPagadas ?? 0), TotalPagado: Number(p.TotalPagado ?? 0),
+  CitasPorTransferir: Number(p.CitasPorTransferir ?? 0), PorTransferir: Number(p.PorTransferir ?? 0),
+  CitasPorRealizar: Number(p.CitasPorRealizar ?? 0), PorRealizar: Number(p.PorRealizar ?? 0),
+}));
+
+const totalPorTransferir = psicologos.reduce((s, p) => s + p.PorTransferir, 0);
+const totalPagado = psicologos.reduce((s, p) => s + p.TotalPagado, 0);
+const totalPorRealizar = psicologos.reduce((s, p) => s + p.PorRealizar, 0);
+const conSaldo = psicologos.filter((p) => p.PorTransferir > 0).length;
+
+const fecha = (v: string | null) =>
+  v ? new Date(v.replace(" ", "T") + ":00-05:00").toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" }) : "Nunca";
+---
+
+<div class="pe-page">
+  <MenuAdmin />
+
+  <main class="pe-content">
+    <header class="pe-header">
+      <div class="pe-header-left">
+        <div class="pe-header-icon"><i class="bi bi-cash-stack"></i></div>
+        <div>
+          <h1>Pagos a psicólogos</h1>
+          <p>Lo que se le ha pagado a cada psicólogo y lo que hay que transferirle. Se transfiere cuando la cita ya se realizó; las citas que aún no pasan quedan en espera por si se cancelan.</p>
+        </div>
+      </div>
+    </header>
+
+    {!datos && (
+      <div class="bnf-aviso error"><i class="bi bi-exclamation-circle"></i><div>No se pudieron cargar los pagos. Revisa que Deno esté encendido.</div></div>
+    )}
+
+    <section class="pe-metricas">
+      <div class="bnf-metrica"><small>Por transferir ahora</small><strong>{pesos(totalPorTransferir)}</strong></div>
+      <div class="bnf-metrica"><small>Psicólogos a los que se les debe</small><strong>{conSaldo}</strong></div>
+      <div class="bnf-metrica"><small>Ya pagado</small><strong>{pesos(totalPagado)}</strong></div>
+      <div class="bnf-metrica"><small>En espera (citas por realizar)</small><strong>{pesos(totalPorRealizar)}</strong></div>
+    </section>
+
+    <div class="pe-filtros" role="tablist" aria-label="Filtrar psicólogos">
+      <button type="button" class="pe-filtro activo" data-filtro="todos">Todos ({psicologos.length})</button>
+      <button type="button" class="pe-filtro" data-filtro="debe">Se les debe ({conSaldo})</button>
+      <button type="button" class="pe-filtro" data-filtro="aldia">Al día ({psicologos.length - conSaldo})</button>
+    </div>
+
+    <section class="bnf-card" style="padding:14px 16px">
+      {psicologos.length === 0 ? (
+        <p class="pe-espera">Todavía no hay citas pagadas.</p>
+      ) : (
+        <div class="bnf-tabla-wrap">
+          <table class="bnf-tabla pe-tabla">
+            <thead>
+              <tr><th>Psicólogo</th><th>Cuenta</th><th>Pagado</th><th>Por transferir</th><th>En espera</th><th></th></tr>
+            </thead>
+            <tbody>
+              {psicologos.map((p) => (
+                <>
+                  <tr data-fila data-debe={p.PorTransferir > 0 ? "1" : "0"}>
+                    <td class="pe-empresa"><strong>{p.Nombre}</strong><span>{p.Email}</span></td>
+                    <td class="pe-empresa pp-cuenta">
+                      {/* cambio: cada dato en su línea (antes "Banco · Tipo" se confundía) y botón/etiqueta pequeños */}
+                      {p.CuentaId ? (
+                        <>
+                          <strong>{p.Banco}</strong>
+                          <span class="pp-dato">Tipo: {p.TipoCuenta}</span>
+                          <span class="pp-dato">N.º {p.NumeroCuenta}</span>
+                          <span class="pp-dato">Titular: {p.TitularCuenta}</span>
+                          {Number(p.CuentaVerificada) === 1
+                            ? <span class="pp-etiqueta ok"><i class="bi bi-patch-check-fill"></i> Verificada</span>
+                            : <button type="button" class="pp-etiqueta boton" data-verificar={p.CuentaId}
+                                data-nombre={p.Nombre} data-banco={p.Banco} data-tipo={p.TipoCuenta}
+                                data-numero={p.NumeroCuenta} data-titular={p.TitularCuenta}>
+                                <i class="bi bi-shield-check"></i> Verificar cuenta
+                              </button>}
+                        </>
+                      ) : (
+                        <span class="pp-etiqueta no"><i class="bi bi-exclamation-circle"></i> Sin cuenta registrada</span>
+                      )}
+                    </td>
+                    <td class="pe-empresa"><strong>{pesos(p.TotalPagado)}</strong><span>{p.CitasPagadas} {p.CitasPagadas === 1 ? "cita" : "citas"} · última: {fecha(p.UltimaTransferencia)}</span></td>
+                    <td class="pe-empresa">
+                      <strong>{pesos(p.PorTransferir)}</strong>
+                      <span>{p.CitasPorTransferir} {p.CitasPorTransferir === 1 ? "cita realizada" : "citas realizadas"}</span>
+                    </td>
+                    <td class="pe-empresa"><strong>{pesos(p.PorRealizar)}</strong><span>{p.CitasPorRealizar} por realizar</span></td>
+                    <td>
+                      <div class="pe-acciones">
+                        <button type="button" class="bnf-btn pequeno secundario" data-ver={p.PerfilId} aria-expanded="false">Ver citas</button>
+                        {p.PorTransferir > 0 && (
+                          // cambio: ya no "Transferir": el admin paga desde la cuenta principal de Psynex
+                          // y aquí registra "Ya le pagué" con el comprobante (solo con la cuenta verificada)
+                          <button type="button" class="bnf-btn pequeno" data-transferir={p.PerfilId}
+                            data-nombre={p.Nombre} data-monto={pesos(p.PorTransferir)} data-citas={p.CitasPorTransferir}
+                            data-cuenta={p.CuentaId ? `${p.Banco} · ${p.TipoCuenta} · ${p.NumeroCuenta} · ${p.TitularCuenta}` : ""}
+                            disabled={!p.CuentaId || Number(p.CuentaVerificada) !== 1}
+                            title={!p.CuentaId ? "El psicólogo debe registrar una cuenta en Finanzas" : Number(p.CuentaVerificada) !== 1 ? "Primero verifica la cuenta del psicólogo" : ""}>
+                            <i class="bi bi-check2-circle"></i> Ya le pagué {pesos(p.PorTransferir)}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="pp-detalle" data-detalle={p.PerfilId} hidden>
+                    <td colspan="6"><div class="pp-detalle-caja" data-contenido>Cargando…</div></td>
+                  </tr>
+                </>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p class="bnf-error" id="ppError" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- cambio: antes de verificar se ven todos los datos de la cuenta -->
+  <div class="bnf-overlay" id="modalVerificar" aria-hidden="true">
+    <div class="bnf-dialog" role="dialog" aria-modal="true" aria-labelledby="vcTitulo">
+      <div class="bnf-dialog-top">
+        <div><h3 id="vcTitulo">Verificar cuenta</h3><p id="vcDe"></p></div>
+        <button type="button" class="bnf-cerrar" data-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <dl class="pp-datos-cuenta">
+        <div><dt>Banco</dt><dd id="vcBanco"></dd></div>
+        <div><dt>Tipo de cuenta</dt><dd id="vcTipo"></dd></div>
+        <div><dt>Número</dt><dd id="vcNumero"></dd></div>
+        <div><dt>Titular</dt><dd id="vcTitular"></dd></div>
+      </dl>
+      <p class="pe-espera"><i class="bi bi-info-circle"></i> Revisa que el titular sea el mismo psicólogo y que el número corresponda al tipo de cuenta (por ejemplo, Nequi y Daviplata usan el número de celular).</p>
+      <p class="bnf-error" id="vcError" role="alert"></p>
+      <div class="bnf-dialog-acciones">
+        <button type="button" class="bnf-btn secundario" data-cerrar>Cancelar</button>
+        <button type="button" class="bnf-btn" id="vcConfirmar">Sí, la cuenta es correcta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bnf-overlay" id="modalTransferir" aria-hidden="true">
+    <div class="bnf-dialog" role="dialog" aria-modal="true" aria-labelledby="trTitulo">
+      <div class="bnf-dialog-top">
+        <div><h3 id="trTitulo">Registrar pago al psicólogo</h3><p id="trDe"></p></div>
+        <button type="button" class="bnf-cerrar" data-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <p class="pe-espera" id="trResumen"></p>
+      <p class="pe-espera"><i class="bi bi-info-circle"></i> Haz la transferencia desde la cuenta principal de Psynex a esta cuenta y sube aquí el comprobante. Al psicólogo le llega por notificación y correo, y queda en sus Finanzas.</p>
+      <p id="trCuenta" style="font-weight:600;margin:6px 0 10px"></p>
+      <!-- cambio: el comprobante (imagen o PDF) es obligatorio -->
+      <div class="bnf-campo">
+        <label for="trArchivo">Comprobante de la transferencia (JPG, PNG o PDF, máx. 5 MB)</label>
+        <input id="trArchivo" type="file" accept="image/jpeg,image/png,application/pdf" class="form-control form-control-sm" required />
+      </div>
+      <div class="bnf-campo">
+        <label for="trComprobante">Número del comprobante (opcional)</label>
+        <input id="trComprobante" type="text" maxlength="80" class="form-control form-control-sm" placeholder="Ej: 0045871236" />
+      </div>
+      <p class="bnf-error" id="trError" role="alert"></p>
+      <div class="bnf-dialog-acciones">
+        <button type="button" class="bnf-btn secundario" data-cerrar>Cancelar</button>
+        <button type="button" class="bnf-btn" id="trConfirmar"><i class="bi bi-send"></i> Ya le pagué, enviar comprobante</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .pp-detalle > td { background: var(--bg); padding: 0 !important; }
+  .pp-detalle-caja { padding: 10px 14px 14px; font-size: 12.5px; }
+  .pp-detalle-caja table { width: 100%; border-collapse: collapse; }
+  .pp-detalle-caja th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); padding: 6px 8px; font-weight: 600; }
+  .pp-detalle-caja td { padding: 6px 8px; border-top: 1px solid var(--border); white-space: nowrap; }
+  tr[data-fila][hidden], tr.pp-detalle[hidden] { display: none; }
+  /* cambio: columna de cuenta ordenada y etiqueta pequeña */
+  .pp-cuenta .pp-dato { display: block; line-height: 1.5; }
+  .pp-etiqueta { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 9px;
+    border-radius: 7px; font-size: 11.5px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .pp-etiqueta.ok { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; }
+  .pp-etiqueta.no { margin-top: 0; background: color-mix(in srgb, #dc2626 12%, transparent); color: #b91c1c; }
+  .pp-etiqueta.boton { border: 1px solid var(--primary); background: transparent; color: var(--primary); cursor: pointer; font-family: inherit; }
+  .pp-etiqueta.boton:hover { background: var(--primary); color: var(--on-primary); }
+  .pp-datos-cuenta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 4px 0 12px; }
+  .pp-datos-cuenta dt { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+  .pp-datos-cuenta dd { margin: 2px 0 0; font-weight: 600; word-break: break-word; }
+</style>
+
+<script>
+  import { apiEnviar, textoError, API_URL, pesos } from "../../lib/api";
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+  // ---- Filtros ----
+  document.querySelectorAll<HTMLButtonElement>("[data-filtro]").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.querySelectorAll("[data-filtro]").forEach((x) => x.classList.remove("activo"));
+      b.classList.add("activo");
+      const f = b.dataset.filtro;
+      document.querySelectorAll<HTMLTableRowElement>("tr[data-fila]").forEach((tr) => {
+        const debe = tr.dataset.debe === "1";
+        tr.hidden = f === "debe" ? !debe : f === "aldia" ? debe : false;
+        const det = tr.nextElementSibling as HTMLTableRowElement | null;
+        if (det?.classList.contains("pp-detalle") && tr.hidden) det.hidden = true;
+      });
+    })
+  );
+
+  // ---- Ver citas de un psicólogo ----
+  const estadoTexto = (p: any) =>
+    p.EstadoTransferencia === "Transferido"
+      ? `<span class="bnf-chip activo">Pagada ${p.FechaTransferencia ? p.FechaTransferencia.slice(0, 10) : ""}</span>`
+      : Number(p.Realizada) === 1
+        ? `<span class="bnf-chip">Por transferir</span>`
+        : `<span class="bnf-chip neutro">Cita por realizar</span>`;
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+
+  document.querySelectorAll<HTMLButtonElement>("[data-ver]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const id = b.dataset.ver!;
+      const det = document.querySelector<HTMLTableRowElement>(`tr[data-detalle="${id}"]`);
+      if (!det) return;
+      const abrir = det.hidden;
+      det.hidden = !abrir;
+      b.setAttribute("aria-expanded", String(abrir));
+      b.textContent = abrir ? "Ocultar" : "Ver citas";
+      if (!abrir || det.dataset.cargado) return;
+      const caja = det.querySelector<HTMLElement>("[data-contenido]")!;
+      try {
+        const r = await fetch(`${API_URL}/api/admin/finanzas/psicologos/${id}/pagos`, { credentials: "include" });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Error");
+        const filas = (d.pagos ?? []) as any[];
+        caja.innerHTML = filas.length === 0 ? "Sin citas pagadas." : `
+          <table>
+            <thead><tr><th>Cita</th><th>Paciente</th><th>Tipo</th><th>Pagó con</th><th>Valor</th><th>Comisión</th><th>Para el psicólogo</th><th>Estado</th></tr></thead>
+            <tbody>${filas.map((p) => `
+              <tr>
+                <td>${esc(p.FechaCita)}</td>
+                <td>${esc(p.Paciente)}</td>
+                <td>${esc(p.Formato)}</td>
+                <td>${esc(p.Origen)}</td>
+                <td>${pesos(Number(p.MontoTotal))}</td>
+                <td>${pesos(Number(p.ComisionPsynex))}</td>
+                <td><strong>${pesos(Number(p.MontoNeto))}</strong></td>
+                <td>${estadoTexto(p)}${p.ComprobanteTransferencia ? `<br><small>N.º ${esc(p.ComprobanteTransferencia)}</small>` : ""}${Number(p.TieneComprobante) === 1 ? `<br><a href="${API_URL}/api/admin/finanzas/pagos/${encodeURIComponent(p.PagoId)}/comprobante" target="_blank" rel="noopener"><i class="bi bi-file-earmark-check"></i> Ver comprobante</a>` : ""}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>`;
+        det.dataset.cargado = "1";
+      } catch {
+        caja.textContent = "No se pudieron cargar las citas.";
+      }
+    })
+  );
+
+  // ---- Verificar cuenta bancaria ----
+  // cambio: primero se abre una ventana con todos los datos de la cuenta
+  const modalV = $("modalVerificar");
+  const cerrarV = () => { modalV?.classList.remove("visible"); modalV?.setAttribute("aria-hidden", "true"); };
+  modalV?.addEventListener("click", (e) => { if (e.target === modalV) cerrarV(); });
+  modalV?.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", cerrarV));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarV(); });
+  let cuentaId = "";
+  document.querySelectorAll<HTMLButtonElement>("[data-verificar]").forEach((b) =>
+    b.addEventListener("click", () => {
+      cuentaId = b.dataset.verificar ?? "";
+      $("vcDe")!.textContent = b.dataset.nombre ?? "";
+      $("vcBanco")!.textContent = b.dataset.banco ?? "";
+      $("vcTipo")!.textContent = b.dataset.tipo ?? "";
+      $("vcNumero")!.textContent = b.dataset.numero ?? "";
+      $("vcTitular")!.textContent = b.dataset.titular ?? "";
+      $("vcError")!.textContent = "";
+      modalV?.classList.add("visible");
+      modalV?.setAttribute("aria-hidden", "false");
+    })
+  );
+  const confirmarV = $<HTMLButtonElement>("vcConfirmar");
+  confirmarV?.addEventListener("click", async () => {
+    confirmarV.disabled = true;
+    const r = await apiEnviar("PATCH", `/api/admin/finanzas/cuentas/${cuentaId}/verificar`, {});
+    if (r.ok) return location.reload();
+    $("vcError")!.textContent = textoError(r.data, "No se pudo verificar la cuenta");
+    confirmarV.disabled = false;
+  });
+
+  // ---- Registrar transferencia ----
+  const modal = $("modalTransferir");
+  const cerrar = () => { modal?.classList.remove("visible"); modal?.setAttribute("aria-hidden", "true"); };
+  modal?.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
+  modal?.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", cerrar));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
+
+  let perfil = "";
+  document.querySelectorAll<HTMLButtonElement>("[data-transferir]").forEach((b) =>
+    b.addEventListener("click", () => {
+      perfil = b.dataset.transferir ?? "";
+      const n = Number(b.dataset.citas ?? 0);
+      $("trDe")!.textContent = b.dataset.nombre ?? "";
+      $("trResumen")!.textContent = `${b.dataset.monto} por ${n} ${n === 1 ? "cita realizada" : "citas realizadas"}.`;
+      $("trCuenta")!.textContent = b.dataset.cuenta ?? "";
+      $<HTMLInputElement>("trComprobante")!.value = "";
+      $<HTMLInputElement>("trArchivo")!.value = "";
+      $("trError")!.textContent = "";
+      modal?.classList.add("visible");
+      modal?.setAttribute("aria-hidden", "false");
+    })
+  );
+  const confirmar = $<HTMLButtonElement>("trConfirmar");
+  confirmar?.addEventListener("click", async () => {
+    // cambio: se envía el comprobante (archivo) + número; el backend lo guarda y se lo manda al psicólogo
+    // const r = await apiEnviar("PATCH", `/api/admin/finanzas/psicologos/${perfil}/transferir`, comprobante ? { comprobante } : {});
+    const archivo = $<HTMLInputElement>("trArchivo")?.files?.[0];
+    if (!archivo) { $("trError")!.textContent = "Adjunta el comprobante de la transferencia."; return; }
+    if (archivo.size > 5 * 1024 * 1024) { $("trError")!.textContent = "El comprobante supera los 5 MB."; return; }
+    confirmar.disabled = true;
+    $("trError")!.textContent = "";
+    const form = new FormData();
+    form.append("comprobante", archivo);
+    form.append("numero", ($<HTMLInputElement>("trComprobante")?.value ?? "").trim());
+    try {
+      const r = await fetch(`${API_URL}/api/admin/finanzas/psicologos/${perfil}/pagado`, { method: "POST", credentials: "include", body: form });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) return location.reload();
+      $("trError")!.textContent = textoError(d, "No se pudo registrar el pago");
+    } catch {
+      $("trError")!.textContent = "No se pudo conectar con el servidor.";
+    }
+    confirmar.disabled = false;
+  });
+</script>

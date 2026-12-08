@@ -8,7 +8,7 @@
 
   padding: 28px 24px 70px;
 
-  background: #ffffff;
+  background: var(--surface, #ffffff);
   color: var(--text);
 }
 
@@ -1150,3 +1150,47 @@
   }
 }
 
+/* cambio: "Explora nuestros cuestionarios" con la misma letra de "Conócete un poco más" */
+.seccion-titulo h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* cambio: en celular el "Test general de bienestar" se veía con la foto ENCIMA del texto.
+   Ahora va el texto arriba y la foto abajo, sin superponerse, y sin el círculo decorativo. */
+@media (max-width: 760px) {
+  .test-general {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .test-general-contenido {
+    width: 100%;
+    min-height: 0;
+    padding: 28px 22px 24px;
+  }
+
+  .test-general-imagen {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: 190px;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .test-general-imagen::before {
+    display: none;
+  }
+
+  .test-general::after {
+    display: none;
+  }
+
+  .test-general-contenido h2 {
+    font-size: 30px;
+  }
+}

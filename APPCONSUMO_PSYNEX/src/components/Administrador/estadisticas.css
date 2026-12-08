@@ -263,16 +263,16 @@
 
 .kpi-purple {
 
-    background: #eee9ff;
+    background: var(--fondo-fijo, #eee9ff);
 
-    color: #7651e8;
+    color: var(--texto-fijo, #7651e8);
 
 }
 
 
 .kpi-green {
 
-    background: #e1f8ef;
+    background: var(--fondo-fijo, #e1f8ef);
 
     color: #16a879;
 
@@ -281,7 +281,7 @@
 
 .kpi-blue {
 
-    background: #e5f0ff;
+    background: var(--fondo-fijo, #e5f0ff);
 
     color: #4288df;
 
@@ -290,7 +290,7 @@
 
 .kpi-orange {
 
-    background: #fff0df;
+    background: var(--fondo-fijo, #fff0df);
 
     color: #e99336;
 

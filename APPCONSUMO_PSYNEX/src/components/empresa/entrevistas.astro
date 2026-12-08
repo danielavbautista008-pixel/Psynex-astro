@@ -1,0 +1,304 @@
+---
+// =====================================================================
+// cambio: VISTA NUEVA — Entrevistas de la empresa.
+//   GET   /api/empresa/entrevistas
+//   PATCH /api/empresa/entrevistas/:id/realizada
+//   PATCH /api/empresa/entrevistas/:id/cancelar
+//   POST  /api/empresa/entrevistas/:id/calificacion
+//   PUT   /api/empresa/entrevistas/:id/notas   (notas privadas del entrevistador)
+// Virtual -> botón "Entrar a la entrevista" (/Sala/<id>, abre 10 min antes).
+// Después de la entrevista: "Marcar como realizada" y luego "Calificar".
+// =====================================================================
+// import MenuE from "./menuE.astro"; // cambio: esta vista no está en el menú -> sin menú, con botón para volver
+import "./inicio.css";
+import "./entrevistas.css";
+import RecortarHistorial from "../Comun/RecortarHistorial.astro"; // cambio: historial de los últimos 30 días + "Ver anteriores"
+import { apiGet, fechaLarga, fotoIniciales, hora, urlFotoPsicologo } from "../../lib/api";
+
+const datos = await apiGet<{ entrevistas: any[] }>(Astro.request.headers.get("cookie"), "/api/empresa/entrevistas");
+const error = datos === null;
+const todas = (datos?.entrevistas ?? []).map((e) => ({
+  ...e,
+  foto: e.psicologo.tieneFoto && e.psicologo.perfilId
+    ? urlFotoPsicologo(e.psicologo.perfilId, e.psicologo.fotoVersion)
+    : fotoIniciales(e.psicologo.nombre),
+  iniciales: fotoIniciales(e.psicologo.nombre),
+}));
+
+const ahora = Date.now();
+// Próximas: programadas que aún no terminan (de la más cercana a la más lejana)
+const proximas = todas
+  .filter((e) => e.estado === "Programada" && new Date(e.fechaHora).getTime() + (e.duracionMinutos + 30) * 60000 > ahora)
+  .sort((a, b) => new Date(a.fechaHora).getTime() - new Date(b.fechaHora).getTime());
+const anteriores = todas.filter((e) => !proximas.includes(e));
+const nueva = Astro.url.searchParams.get("nueva") === "1";
+
+const estrellas = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+---
+
+<div class="landing-container">
+  <!-- <MenuE />  cambio: esta vista no pertenece al menú; se vuelve con el botón de arriba -->
+  <main class="Bienvenida-Em ent-sin-menu">
+    <a href="/Empresa/Postulaciones" class="ent-volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a Postulaciones</a>
+    <header class="dashboard-header ent-cabeza">
+      <div>
+        <h1>Entrevistas</h1>
+        <p>Entrevistas con los psicólogos que pasaron a la siguiente fase.</p>
+      </div>
+    </header>
+
+    {nueva && <p class="ent-mensaje">Entrevista agendada. Al psicólogo le llegó una notificación.</p>}
+    {error && <p class="ent-error">No pudimos cargar las entrevistas. Revisa que el servidor esté encendido.</p>}
+
+    {[["Próximas", proximas], ["Anteriores", anteriores]].map(([titulo, lista]) => (
+      <section class="ent-seccion">
+        <h2>{titulo as string}</h2>
+        {(lista as any[]).length === 0 && (
+          <p class="ent-vacio">
+            {titulo === "Próximas"
+              ? "No tienes entrevistas próximas. Agéndalas desde Postulaciones, a los postulantes que aceptaste."
+              : "Aquí verás las entrevistas realizadas y canceladas."}
+          </p>
+        )}
+        <div class="ent-lista" data-historial={titulo === "Anteriores" ? "" : undefined}>
+          {(lista as any[]).map((e) => (
+            <article class="ent-item" data-hfecha={e.fechaHora}>
+              <img class="ent-foto" src={e.foto} data-alt={e.iniciales} alt="" onerror="this.onerror=null;this.src=this.dataset.alt" />
+              <div class="ent-info">
+                <strong>{e.psicologo.nombre}</strong>
+                <small><i class="bi bi-briefcase"></i> {e.oferta}</small>
+                <small><i class="bi bi-calendar-event"></i> {fechaLarga(e.fechaHora)}, {hora(e.fechaHora)} · {e.duracionMinutos} min</small>
+                <div class="ent-chips">
+                  <span class:list={["ent-chip", e.estado.toLowerCase()]}>{e.estado}</span>
+                  <span class="ent-chip">
+                    <i class={e.modalidad === "Virtual" ? "bi bi-camera-video" : "bi bi-geo-alt"}></i>
+                    {e.modalidad === "Virtual" ? "Virtual (sala de Psynex)" : `Presencial: ${e.lugar}`}
+                  </span>
+                  {e.estado === "Cancelada" && e.canceladaPor && (
+                    <span class="ent-chip">Cancelada por {e.canceladaPor === "Empresa" ? "tu empresa" : "el psicólogo"}</span>
+                  )}
+                </div>
+                {/* cambio: notas del entrevistador (el psicólogo no las ve) */}
+                {e.notas && (
+                  <p class="ent-mensaje"><strong>Tus notas:</strong> {e.notas.length > 220 ? `${e.notas.slice(0, 220)}…` : e.notas}</p>
+                )}
+                {e.calificacion && (
+                  <small>Tu calificación: <span class="ent-estrellas">{estrellas(e.calificacion.puntaje)}</span>{e.calificacion.comentario ? ` — "${e.calificacion.comentario}"` : ""}</small>
+                )}
+              </div>
+
+              <div class="ent-acciones">
+                {e.estado === "Programada" && e.modalidad === "Virtual" && (
+                  <a href={`/Sala/${e.id}`} class="ent-btn"><i class="bi bi-camera-video"></i> Entrar a la entrevista</a>
+                )}
+                {e.estado === "Programada" && e.yaEmpezo && (
+                  <button type="button" class="ent-btn borde" data-realizada={e.id}><i class="bi bi-check2-circle"></i> Marcar como realizada</button>
+                )}
+                {e.estado === "Realizada" && !e.calificacion && (
+                  <button type="button" class="ent-btn" data-calificar={e.id} data-nombre={e.psicologo.nombre}><i class="bi bi-star"></i> Calificar</button>
+                )}
+                {e.estado !== "Cancelada" && (
+                  <button type="button" class="ent-btn borde" data-notas={e.id} data-texto={e.notas} data-nombre={e.psicologo.nombre}>
+                    <i class="bi bi-journal-text"></i> {e.notas ? "Ver notas" : "Notas"}
+                  </button>
+                )}
+                {e.psicologo.perfilId && (
+                  <a href={`/Explorar/${e.psicologo.perfilId}?volver=/Empresa/Entrevistas`} class="ent-btn borde">Ver perfil</a>
+                )}
+                {e.estado === "Programada" && (
+                  <button type="button" class="ent-btn peligro" data-cancelar={e.id} data-nombre={e.psicologo.nombre}>Cancelar</button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+  </main>
+</div>
+
+<!-- Calificar al psicólogo -->
+<dialog class="ent-dialogo" id="dlgCalificar" aria-labelledby="dlgCalificarTitulo">
+  <form id="formCalificar" novalidate>
+    <h2 id="dlgCalificarTitulo">Calificar entrevista</h2>
+    <p class="ent-sub" id="calSub"></p>
+    <div class="ent-campo">¿Cómo te fue con este psicólogo?
+      <div class="ent-elegir-estrellas" id="calEstrellas" role="radiogroup" aria-label="Calificación de 1 a 5">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button type="button" data-estrella={n} aria-label={`${n} de 5`}>★</button>
+        ))}
+      </div>
+    </div>
+    <label class="ent-campo">Comentario (opcional)
+      <textarea name="comentario" maxlength="500" placeholder="Ej: Muy puntual y con buen manejo de casos."></textarea>
+    </label>
+    <p class="ent-sub">La ven el psicólogo y otras empresas. Los pacientes no la ven.</p>
+    <p class="ent-error" id="calError" hidden></p>
+    <div class="ent-botones">
+      <button type="button" class="ent-btn borde" data-cerrar>Cancelar</button>
+      <button type="submit" class="ent-btn" id="calGuardar">Guardar calificación</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Notas del entrevistador -->
+<dialog class="ent-dialogo" id="dlgNotas" aria-labelledby="dlgNotasTitulo">
+  <form id="formNotas" novalidate>
+    <h2 id="dlgNotasTitulo">Notas de la entrevista</h2>
+    <p class="ent-sub" id="notSub"></p>
+    <label class="ent-campo">Tus notas
+      <textarea name="notas" id="notTexto" maxlength="5000" style="min-height: 180px;"
+        placeholder="Ej: experiencia, cómo maneja los casos, disponibilidad, aspiración salarial…"></textarea>
+    </label>
+    <p class="ent-sub">Solo las ve tu empresa. El psicólogo no las ve.</p>
+    <p class="ent-error" id="notError" hidden></p>
+    <div class="ent-botones">
+      <button type="button" class="ent-btn borde" data-cerrar>Cerrar</button>
+      <button type="submit" class="ent-btn" id="notGuardar">Guardar notas</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cancelar entrevista -->
+<dialog class="ent-dialogo" id="dlgCancelar" aria-labelledby="dlgCancelarTitulo">
+  <form id="formCancelar" novalidate>
+    <h2 id="dlgCancelarTitulo">Cancelar entrevista</h2>
+    <p class="ent-sub" id="canSub"></p>
+    <label class="ent-campo">Motivo (opcional, se le envía al psicólogo)
+      <textarea name="motivo" maxlength="300"></textarea>
+    </label>
+    <p class="ent-error" id="canError" hidden></p>
+    <div class="ent-botones">
+      <button type="button" class="ent-btn borde" data-cerrar>Volver</button>
+      <button type="submit" class="ent-btn peligro" id="canGuardar">Sí, cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<RecortarHistorial />
+
+<script>
+  import { apiEnviar } from "../../lib/api";
+
+  const textoError = (r: { data: any }, porDefecto: string) => {
+    const msg = r.data?.error;
+    return Array.isArray(msg) ? msg.join(". ") : msg || porDefecto;
+  };
+  const mostrar = (id: string, texto: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = texto;
+    el.hidden = !texto;
+  };
+
+  const dlgCal = document.getElementById("dlgCalificar") as HTMLDialogElement | null;
+  const dlgCan = document.getElementById("dlgCancelar") as HTMLDialogElement | null;
+  const dlgNot = document.getElementById("dlgNotas") as HTMLDialogElement | null;
+  let entrevistaId = "";
+  let puntaje = 0;
+
+  const pintarEstrellas = () => {
+    document.querySelectorAll<HTMLButtonElement>("#calEstrellas [data-estrella]").forEach((b) => {
+      const activa = Number(b.dataset.estrella) <= puntaje;
+      b.classList.toggle("activa", activa);
+      b.setAttribute("aria-pressed", String(activa));
+    });
+  };
+
+  document.addEventListener("click", async (e) => {
+    const el = e.target as HTMLElement;
+
+    // Cerrar ventanas
+    if (el.closest("[data-cerrar]")) {
+      (el.closest("dialog") as HTMLDialogElement | null)?.close();
+      return;
+    }
+
+    // Elegir estrellas
+    const estrella = el.closest<HTMLElement>("[data-estrella]");
+    if (estrella) {
+      puntaje = Number(estrella.dataset.estrella);
+      pintarEstrellas();
+      return;
+    }
+
+    // Marcar como realizada
+    const realizada = el.closest<HTMLButtonElement>("[data-realizada]");
+    if (realizada) {
+      realizada.disabled = true;
+      const r = await apiEnviar("PATCH", `/api/empresa/entrevistas/${encodeURIComponent(realizada.dataset.realizada!)}/realizada`);
+      if (r.ok) return window.location.reload();
+      realizada.disabled = false;
+      realizada.textContent = textoError(r, "No se pudo marcar");
+      return;
+    }
+
+    // Abrir calificar
+    const calificar = el.closest<HTMLElement>("[data-calificar]");
+    if (calificar && dlgCal) {
+      entrevistaId = calificar.dataset.calificar ?? "";
+      puntaje = 0;
+      pintarEstrellas();
+      (document.getElementById("formCalificar") as HTMLFormElement).reset();
+      mostrar("calSub", calificar.dataset.nombre ?? "");
+      mostrar("calError", "");
+      dlgCal.showModal();
+      return;
+    }
+
+    // Abrir notas
+    const notas = el.closest<HTMLElement>("[data-notas]");
+    if (notas && dlgNot) {
+      entrevistaId = notas.dataset.notas ?? "";
+      (document.getElementById("notTexto") as HTMLTextAreaElement).value = notas.dataset.texto ?? "";
+      mostrar("notSub", `Entrevista con ${notas.dataset.nombre ?? ""}`);
+      mostrar("notError", "");
+      dlgNot.showModal();
+      return;
+    }
+
+    // Abrir cancelar
+    const cancelar = el.closest<HTMLElement>("[data-cancelar]");
+    if (cancelar && dlgCan) {
+      entrevistaId = cancelar.dataset.cancelar ?? "";
+      (document.getElementById("formCancelar") as HTMLFormElement).reset();
+      mostrar("canSub", `Entrevista con ${cancelar.dataset.nombre ?? ""}. Se le avisará al psicólogo.`);
+      mostrar("canError", "");
+      dlgCan.showModal();
+    }
+  });
+
+  document.getElementById("formCalificar")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (puntaje < 1) return mostrar("calError", "Elige de 1 a 5 estrellas.");
+    const boton = document.getElementById("calGuardar") as HTMLButtonElement;
+    const comentario = String(new FormData(e.target as HTMLFormElement).get("comentario") ?? "");
+    boton.disabled = true;
+    const r = await apiEnviar("POST", `/api/empresa/entrevistas/${encodeURIComponent(entrevistaId)}/calificacion`, { puntaje, comentario });
+    boton.disabled = false;
+    if (!r.ok) return mostrar("calError", textoError(r, "No se pudo guardar la calificación."));
+    window.location.reload();
+  });
+
+  document.getElementById("formNotas")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const boton = document.getElementById("notGuardar") as HTMLButtonElement;
+    const notas = (document.getElementById("notTexto") as HTMLTextAreaElement).value;
+    boton.disabled = true;
+    const r = await apiEnviar("PUT", `/api/empresa/entrevistas/${encodeURIComponent(entrevistaId)}/notas`, { notas });
+    boton.disabled = false;
+    if (!r.ok) return mostrar("notError", textoError(r, "No se pudieron guardar las notas."));
+    window.location.reload();
+  });
+
+  document.getElementById("formCancelar")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const boton = document.getElementById("canGuardar") as HTMLButtonElement;
+    const motivo = String(new FormData(e.target as HTMLFormElement).get("motivo") ?? "");
+    boton.disabled = true;
+    const r = await apiEnviar("PATCH", `/api/empresa/entrevistas/${encodeURIComponent(entrevistaId)}/cancelar`, { motivo });
+    boton.disabled = false;
+    if (!r.ok) return mostrar("canError", textoError(r, "No se pudo cancelar la entrevista."));
+    window.location.reload();
+  });
+</script>

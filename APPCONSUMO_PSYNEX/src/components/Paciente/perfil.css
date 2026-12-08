@@ -173,3 +173,14 @@
   box-shadow: 0 0 0 2px var(--primary), 0 10px 30px color-mix(in srgb, var(--primary) 18%, transparent);
   border-radius: 18px;
 }
+
+/* cambio: con el menú lateral delgado, el contenido usa el espacio que queda */
+@media (min-width: 901px) {
+  .pac-page.per-page {
+    transition: padding-left 0.25s ease;
+  }
+
+  html.pv-mini .pac-page.per-page {
+    padding-left: calc(76px + 14px + 5vw);
+  }
+}

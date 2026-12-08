@@ -1,0 +1,42 @@
+---
+// cambio: PÁGINA NUEVA — /verificar?token=...  (enlace del correo "Verifica tu correo")
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout title="Verificar correo | Psynex">
+  <main class="vc-page">
+    <div class="vc-caja">
+      <i class="bi bi-envelope-check vc-icono" id="vcIcono" aria-hidden="true"></i>
+      <h1 id="vcTitulo">Verificando tu correo…</h1>
+      <p id="vcTexto">Un momento, por favor.</p>
+      <a href="/Inicio/login" class="vc-btn" id="vcBoton" hidden>Ir a Psynex</a>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .vc-page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg, #f4f8f8); }
+  .vc-caja { max-width: 440px; text-align: center; padding: 32px 26px; border-radius: 20px; background: var(--surface, #fff); box-shadow: 0 10px 34px rgb(0 0 0 / 8%); }
+  .vc-icono { font-size: 54px; color: var(--primary); }
+  h1 { margin: 10px 0 8px; font-size: 22px; }
+  p { margin: 0 0 20px; color: var(--text-muted, #666); line-height: 1.55; }
+  .vc-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 22px; border-radius: 999px; background: var(--primary); color: var(--on-primary, #fff); font-weight: 600; text-decoration: none; }
+</style>
+
+<script>
+  import { apiEnviar, textoError } from "../lib/api";
+  const token = new URLSearchParams(location.search).get("token") ?? "";
+  // se quita el token de la barra de direcciones
+  history.replaceState(null, "", "/verificar");
+  const poner = (titulo: string, texto: string, ok: boolean) => {
+    document.getElementById("vcTitulo")!.textContent = titulo;
+    document.getElementById("vcTexto")!.textContent = texto;
+    document.getElementById("vcIcono")!.className = `bi ${ok ? "bi-patch-check" : "bi-envelope-exclamation"} vc-icono`;
+    document.getElementById("vcBoton")!.hidden = false;
+  };
+  (async () => {
+    if (!token) return poner("Enlace incompleto", "Abre el enlace completo que te llegó al correo.", false);
+    const r = await apiEnviar("POST", "/api/auth/verificar-correo", { token });
+    if (r.ok) poner("¡Correo verificado!", "Gracias. Tu cuenta de Psynex está confirmada.", true);
+    else poner("No pudimos verificarlo", textoError(r.data, "El enlace no es válido o ya venció."), false);
+  })();
+</script>

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import NavbarPsicologo from "../../../components/Menu/NavbarPsicologo.astro";
+// cambio: esta vista va SIN el menú del psicólogo; solo "Volver a ofertas"
+// import NavbarPsicologo from "../../../components/Menu/NavbarPsicologo.astro";
 import DetalleOferta from "../../../components/Explorar/DetalleOferta.astro";
 import type { OfertaPublica } from "../../../components/Explorar/DetalleOferta.astro";
 import { apiGet } from "../../../lib/api";
@@ -31,8 +32,7 @@ const usuario = {
 ---
 
 <BaseLayout title={`${datos.oferta.cargo} | Psynex`}>
-  <NavbarPsicologo />
-  <!-- El menú del psicólogo es fijo arriba: se deja su espacio -->
+  <!-- cambio: sin menú (antes: <NavbarPsicologo /> con un espacio de 90px arriba) -->
   <div class="espacio-menu-psicologo">
     <DetalleOferta
       oferta={datos.oferta}
@@ -44,7 +44,13 @@ const usuario = {
 
 <style>
   .espacio-menu-psicologo {
-    padding-top: 90px;
-    background: #ffffff;
+    padding-top: 0; /* cambio: antes 90px, era el espacio del menú fijo */
+    background: var(--surface, #ffffff);
+  }
+
+  /* cambio: título del cargo más pequeño (solo en el panel del psicólogo) */
+  .espacio-menu-psicologo :global(.cabecera-info h1) {
+    font-size: clamp(1.35rem, 2vw, 1.75rem);
+    line-height: 1.2;
   }
 </style>

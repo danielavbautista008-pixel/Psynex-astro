@@ -1,0 +1,183 @@
+---
+// =====================================================================
+// cambio: VISTA NUEVA — Mis entrevistas (psicólogo).
+//   GET   /api/psicologo/entrevistas               -> entrevistas + opiniones
+//   PATCH /api/psicologo/entrevistas/:id/cancelar
+// Las empresas agendan la entrevista cuando aceptan la postulación.
+// Virtual -> "Entrar a la entrevista" (/Sala/<id>, abre 10 min antes).
+// También muestra lo que opinan las empresas (no lo ven los pacientes).
+// =====================================================================
+// cambio: esta vista va SIN el menú; se vuelve con "Ofertas laborales"
+// import NavbarPsicologo from "../Menu/NavbarPsicologo.astro";
+import "../empresa/entrevistas.css";
+import RecortarHistorial from "../Comun/RecortarHistorial.astro"; // cambio: historial de los últimos 30 días + "Ver anteriores"
+import { apiGet, fechaLarga, hora, fechaCorta, urlLogoEmpresa, fotoIniciales } from "../../lib/api";
+
+const datos = await apiGet<{ entrevistas: any[]; opiniones: any }>(
+  Astro.request.headers.get("cookie"),
+  "/api/psicologo/entrevistas",
+);
+const error = datos === null;
+const todas = (datos?.entrevistas ?? []).map((e) => ({
+  ...e,
+  logo: e.empresa.tieneLogo ? urlLogoEmpresa(e.empresa.id) : fotoIniciales(e.empresa.nombre),
+  iniciales: fotoIniciales(e.empresa.nombre),
+}));
+const opiniones = datos?.opiniones ?? { promedio: null, total: 0, lista: [] };
+
+const ahora = Date.now();
+const proximas = todas
+  .filter((e) => e.estado === "Programada" && new Date(e.fechaHora).getTime() + (e.duracionMinutos + 30) * 60000 > ahora)
+  .sort((a, b) => new Date(a.fechaHora).getTime() - new Date(b.fechaHora).getTime());
+const anteriores = todas.filter((e) => !proximas.includes(e));
+
+const estrellas = (n: number) => {
+  const llenas = Math.round(n);
+  return "★".repeat(llenas) + "☆".repeat(5 - llenas);
+};
+---
+
+<!-- <NavbarPsicologo /> (cambio: sin menú en esta vista) -->
+
+<!-- cambio: mismo fondo y letras que las demás vistas del panel del psicólogo -->
+<div class="ent-fondo">
+<main class="ent-page">
+  <header class="ent-cabeza ent-cabeza-psico">
+    <div>
+      <span class="ent-eyebrow">OPORTUNIDADES LABORALES</span>
+      <h1>Mis entrevistas</h1>
+      <p>Entrevistas que te agendaron las empresas que aceptaron tu postulación.</p>
+    </div>
+    <a href="/Psicologos/OfertasLaborales" class="ent-btn borde"><i class="bi bi-arrow-left"></i> Ofertas laborales</a>
+  </header>
+
+  {error && <p class="ent-error">No pudimos cargar tus entrevistas. Revisa que el servidor esté encendido.</p>}
+
+  {[["Próximas", proximas], ["Anteriores", anteriores]].map(([titulo, lista]) => (
+    <section class="ent-seccion">
+      <h2>{titulo as string}</h2>
+      {(lista as any[]).length === 0 && (
+        <p class="ent-vacio">
+          {titulo === "Próximas"
+            ? "No tienes entrevistas próximas. Cuando una empresa acepte tu postulación y te agende, aparecerá aquí."
+            : "Aquí verás las entrevistas realizadas y canceladas."}
+        </p>
+      )}
+      <div class="ent-lista" data-historial={titulo === "Anteriores" ? "" : undefined}>
+        {(lista as any[]).map((e) => (
+          <article class="ent-item" data-hfecha={e.fechaHora}>
+            <img class="ent-foto" src={e.logo} data-alt={e.iniciales} alt="" onerror="this.onerror=null;this.src=this.dataset.alt" />
+            <div class="ent-info">
+              <strong>{e.empresa.nombre}</strong>
+              <small><i class="bi bi-briefcase"></i> {e.oferta}</small>
+              <small><i class="bi bi-calendar-event"></i> {fechaLarga(e.fechaHora)}, {hora(e.fechaHora)} · {e.duracionMinutos} min</small>
+              <div class="ent-chips">
+                <span class:list={["ent-chip", e.estado.toLowerCase()]}>{e.estado}</span>
+                <span class="ent-chip">
+                  <i class={e.modalidad === "Virtual" ? "bi bi-camera-video" : "bi bi-geo-alt"}></i>
+                  {e.modalidad === "Virtual" ? "Virtual (sala de Psynex)" : `Presencial: ${e.lugar}`}
+                </span>
+              </div>
+              {e.mensaje && <p class="ent-mensaje">{e.mensaje}</p>}
+              {e.calificacion && (
+                <small>Calificación de la empresa: <span class="ent-estrellas">{estrellas(e.calificacion.puntaje)}</span>{e.calificacion.comentario ? ` — "${e.calificacion.comentario}"` : ""}</small>
+              )}
+            </div>
+            <div class="ent-acciones">
+              {e.estado === "Programada" && e.modalidad === "Virtual" && (
+                <a href={`/Sala/${e.id}`} class="ent-btn"><i class="bi bi-camera-video"></i> Entrar a la entrevista</a>
+              )}
+              {e.estado === "Programada" && (
+                <button type="button" class="ent-btn peligro" data-cancelar={e.id} data-empresa={e.empresa.nombre}>Cancelar</button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <section class="ent-seccion">
+    <h2>Opiniones de empresas</h2>
+    <div class="ent-opiniones">
+      {opiniones.total === 0 ? (
+        <p class="ent-sub">Todavía no tienes calificaciones de empresas. Aparecen después de cada entrevista realizada.</p>
+      ) : (
+        <>
+          <div class="ent-promedio">
+            <strong>{opiniones.promedio}</strong>
+            <div>
+              <div class="ent-estrellas">{estrellas(Number(opiniones.promedio))}</div>
+              <small>{opiniones.total} {opiniones.total === 1 ? "opinión" : "opiniones"} · Solo las ven tú y las empresas</small>
+            </div>
+          </div>
+          {opiniones.lista.map((o: any) => (
+            <div class="ent-opinion">
+              <strong>{o.empresa}</strong> <span class="ent-estrellas">{estrellas(o.puntaje)}</span>
+              <small> · {o.oferta} · {fechaCorta(o.fecha)}</small>
+              {o.comentario && <p>{o.comentario}</p>}
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- Cancelar entrevista -->
+<dialog class="ent-dialogo" id="dlgCancelar" aria-labelledby="dlgCancelarTitulo">
+  <form id="formCancelar" novalidate>
+    <h2 id="dlgCancelarTitulo">Cancelar entrevista</h2>
+    <p class="ent-sub" id="canSub"></p>
+    <label class="ent-campo">Motivo (opcional, se le envía a la empresa)
+      <textarea name="motivo" maxlength="300"></textarea>
+    </label>
+    <p class="ent-error" id="canError" hidden></p>
+    <div class="ent-botones">
+      <button type="button" class="ent-btn borde" data-cerrar>Volver</button>
+      <button type="submit" class="ent-btn peligro" id="canGuardar">Sí, cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<RecortarHistorial />
+
+<script>
+  import { apiEnviar } from "../../lib/api";
+
+  const dlg = document.getElementById("dlgCancelar") as HTMLDialogElement | null;
+  const error = document.getElementById("canError");
+  let entrevistaId = "";
+
+  document.addEventListener("click", (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest("[data-cerrar]")) return dlg?.close();
+    const boton = el.closest<HTMLElement>("[data-cancelar]");
+    if (!boton || !dlg) return;
+    entrevistaId = boton.dataset.cancelar ?? "";
+    (document.getElementById("formCancelar") as HTMLFormElement).reset();
+    const sub = document.getElementById("canSub");
+    if (sub) sub.textContent = `Entrevista con ${boton.dataset.empresa ?? ""}. Se le avisará a la empresa.`;
+    if (error) error.hidden = true;
+    dlg.showModal();
+  });
+
+  document.getElementById("formCancelar")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const boton = document.getElementById("canGuardar") as HTMLButtonElement;
+    const motivo = String(new FormData(e.target as HTMLFormElement).get("motivo") ?? "");
+    boton.disabled = true;
+    const r = await apiEnviar("PATCH", `/api/psicologo/entrevistas/${encodeURIComponent(entrevistaId)}/cancelar`, { motivo });
+    boton.disabled = false;
+    if (!r.ok) {
+      const msg = r.data?.error;
+      if (error) {
+        error.textContent = Array.isArray(msg) ? msg.join(". ") : msg || "No se pudo cancelar la entrevista.";
+        error.hidden = false;
+      }
+      return;
+    }
+    window.location.reload();
+  });
+</script>

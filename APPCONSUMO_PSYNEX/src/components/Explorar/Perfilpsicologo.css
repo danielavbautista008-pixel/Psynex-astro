@@ -194,7 +194,7 @@
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
 
-  color: #3d6650;
+  color: var(--texto-fijo, #3d6650);
   font-size: 10px;
   font-weight: 700;
 
@@ -229,14 +229,13 @@
 
 .perfil-nombre-linea h1 {
   margin: 0;
-  font-family:
-    "DM Sans",
-    "Inter",
-    sans-serif;
-  font-size: clamp(28px, 3vw, 38px);
-  line-height: 1.05;
-  letter-spacing: -1px;
-  font-weight: 750;
+  /* cambio: letra con serifa (la misma del nombre de la marca en el menú) */
+  font-family: "Fraunces", Georgia, serif;
+  /* cambio: más pequeño y menos grueso (antes clamp(28px, 3vw, 38px) y 750) */
+  font-size: 32px; /* cambio: tamaño fijo que pidió Erika */
+  line-height: 1.15;
+  letter-spacing: 0;
+  font-weight: 700;
 }
 
 .verificado {
@@ -437,7 +436,7 @@
 
   border-radius: 14px;
 
-  background: white;
+  background: var(--surface, white);
 
   border: 1px solid #eeeeee;
 
@@ -503,7 +502,7 @@
 .sidebar-card,
 .seguridad-card,
 .sidebar-cita {
-  background: white;
+  background: var(--surface, white);
 
   border: 1px solid #eeeeee;
 
@@ -576,7 +575,7 @@
 .texto-principal {
   margin: 0 0 13px;
 
-  color: #626262;
+  color: var(--texto-fijo, #626262);
 
   font-size: 13px;
   line-height: 1.8;
@@ -625,7 +624,7 @@
 
   border-radius: 10px;
 
-  background: white;
+  background: var(--surface, white);
   color: var(--primary);
 }
 
@@ -657,7 +656,7 @@
   align-items: flex-start;
   gap: 7px;
 
-  color: #686868;
+  color: var(--texto-fijo, #686868);
 
   font-size: 10px;
   line-height: 1.5;
@@ -715,7 +714,7 @@
 .especialidad-item > span:nth-child(2) {
   flex: 1;
 
-  color: #5f5f5f;
+  color: var(--texto-fijo, #5f5f5f);
 
   font-size: 11px;
   font-weight: 600;
@@ -756,7 +755,7 @@
 
   width: 1px;
 
-  background: #e9e9e9;
+  background: var(--fondo-fijo, #e9e9e9);
 }
 
 .experiencia-punto {
@@ -960,7 +959,7 @@
 .resena-item p {
   margin: 0;
 
-  color: #686868;
+  color: var(--texto-fijo, #686868);
 
   font-size: 11px;
   line-height: 1.7;
@@ -980,7 +979,7 @@
   border: 1px solid #eeeeee;
   border-radius: 50%;
 
-  background: white;
+  background: var(--surface, white);
   color: var(--primary);
 
   cursor: pointer;
@@ -1101,7 +1100,7 @@
 
   border-radius: 9px;
 
-  background: #f8f8f8;
+  background: var(--fondo-fijo, #f8f8f8);
   color: var(--primary);
 
   font-size: 12px;
@@ -1119,7 +1118,7 @@
 }
 
 .info-item strong {
-  color: #555;
+  color: var(--texto-fijo, #555);
   font-size: 10px;
 }
 
@@ -1154,7 +1153,7 @@
 
   border-radius: 11px;
 
-  background: white;
+  background: var(--surface, white);
 
   color: var(--primary);
 
@@ -1249,7 +1248,7 @@
   border: 0;
   border-radius: 10px;
 
-  background: white;
+  background: var(--surface, white);
   color: var(--primary);
 
   font-family: inherit;
@@ -1319,7 +1318,7 @@
 
   border-radius: 22px;
 
-  background: white;
+  background: var(--surface, white);
 
   box-shadow:
     0 30px 80px rgba(0, 0, 0, 0.2);
@@ -1349,7 +1348,7 @@
   border: 0;
   border-radius: 50%;
 
-  background: #f6f6f6;
+  background: var(--fondo-fijo, #f6f6f6);
   color: #777;
 
   cursor: pointer;
@@ -1508,7 +1507,7 @@
   border: 1px solid #e9e9e9;
   border-radius: 12px;
 
-  background: white;
+  background: var(--surface, white);
 
   cursor: pointer;
 
@@ -1545,7 +1544,7 @@
 
   border-radius: 9px;
 
-  background: #f7f7f7;
+  background: var(--fondo-fijo, #f7f7f7);
 
   color: var(--primary);
 }
@@ -1557,7 +1556,7 @@
 }
 
 .modal-opcion strong {
-  color: #444;
+  color: var(--texto-fijo, #444);
   font-size: 10px;
 }
 
@@ -1604,7 +1603,7 @@
   border: 1px solid #eeeeee;
   border-radius: 11px;
 
-  background: white;
+  background: var(--surface, white);
 
   cursor: pointer;
 
@@ -1625,7 +1624,7 @@
 }
 
 .fecha-btn strong {
-  color: #444;
+  color: var(--texto-fijo, #444);
   font-size: 17px;
   line-height: 1.1;
 }
@@ -1667,9 +1666,9 @@
   border: 1px solid #eeeeee;
   border-radius: 9px;
 
-  background: white;
+  background: var(--surface, white);
 
-  color: #666;
+  color: var(--texto-fijo, #666);
 
   font-family: inherit;
   font-size: 9px;
@@ -1711,7 +1710,7 @@
 
   border-radius: 12px;
 
-  background: #f8f8f8;
+  background: var(--fondo-fijo, #f8f8f8);
 }
 
 .resumen-icono {
@@ -1724,7 +1723,7 @@
 
   border-radius: 9px;
 
-  background: white;
+  background: var(--surface, white);
   color: var(--primary);
 
   font-size: 12px;
@@ -1742,7 +1741,7 @@
 }
 
 .resumen-info strong {
-  color: #4d4d4d;
+  color: var(--texto-fijo, #4d4d4d);
   font-size: 10px;
 }
 
@@ -1945,8 +1944,8 @@
   border: 1px solid #eeeeee;
   border-radius: 11px;
 
-  background: white;
-  color: #444;
+  background: var(--surface, white);
+  color: var(--texto-fijo, #444);
 
   font-family: inherit;
   font-size: 11px;
@@ -3178,4 +3177,154 @@
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
+}
+
+/* cambio: lista de espera */
+.espera-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px dashed var(--primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.espera-btn.activo {
+  border-style: solid;
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+}
+
+/* cambio: espacio entre los estudios (se veían pegados) */
+.enfoque-box + .enfoque-box {
+  margin-top: 12px;
+}
+
+/* cambio: PASO 5 — consentimiento informado dentro de la ventana de agendar */
+.ci-detalle {
+  border: 1px solid var(--border, #e5e5e5);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.ci-detalle summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.ci-texto {
+  max-height: 200px;
+  margin-top: 8px;
+  overflow-y: auto;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.ci-texto p {
+  margin: 0 0 8px;
+}
+
+.ci-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ci-check input {
+  margin-top: 2px;
+  accent-color: var(--primary);
+}
+
+/* si intenta pedir la cita sin marcar la casilla */
+.ci-paso.ci-falta {
+  border-radius: 12px;
+  outline: 2px solid #c0504d;
+  outline-offset: 6px;
+  transition: outline-color .3s;
+}
+
+/* cambio: el botón de lista de espera va sobre el fondo de color de "¿Quieres comenzar?",
+   así que se pinta en blanco (antes era del mismo color del fondo y no se veía) */
+.sidebar-cita .espera-btn {
+  border-color: rgb(255 255 255 / 75%);
+  color: #fff;
+}
+
+.sidebar-cita .espera-btn:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+.sidebar-cita .espera-btn.activo {
+  border-style: solid;
+  border-color: #fff;
+  background: #fff;
+  color: var(--primary);
+}
+
+/* cambio: el psicólogo recibe citas gratis de Psynex (citas voluntarias activas) */
+.gratis-chip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* cambio: precios por tipo de cita */
+.precios-tipo {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted, #777);
+}
+
+.resumen-precio {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* cambio: mapa del consultorio con OpenStreetMap (cuando el psicólogo puso el pin) */
+.consultorio-osm {
+  margin-top: 12px;
+}
+
+.consultorio-osm .psx-mapa {
+  height: 190px;
+}
+
+.consultorio-osm .psx-mapa-acciones a {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.mapa-tocable {
+  cursor: pointer;
+}
+
+.mapa-pista {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
 }

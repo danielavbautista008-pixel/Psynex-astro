@@ -193,9 +193,13 @@ import "./login.css";
       });
 
       const data = await res.json();
-      console.log("Respuesta del login:", data);
-      localStorage.setItem("modoOscuro", "true");
-      localStorage.setItem("sesionPrueba", JSON.stringify(data));
+      // cambio (seguridad): ya no se imprime la respuesta en la consola ni se guardan
+      // los datos del usuario en localStorage (cualquier script de la página podía leerlos).
+      // La sesión va solo en la cookie httpOnly. Nada activo usaba "sesionPrueba".
+      // console.log("Respuesta del login:", data);
+      // localStorage.setItem("modoOscuro", "true");
+      // localStorage.setItem("sesionPrueba", JSON.stringify(data));
+      try { localStorage.removeItem("sesionPrueba"); } catch { /* sin almacenamiento */ }
       if (!res.ok) {
         if (errorBox) {
           errorBox.textContent = Array.isArray(data.error) ? data.error.join(", ") : data.error;

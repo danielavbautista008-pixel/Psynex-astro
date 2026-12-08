@@ -220,8 +220,8 @@ body {
 }
 
 .metodo-icono-1 {
-  background: #e8f2ff;
-  color: #17599b;
+  background: var(--fondo-fijo, #e8f2ff);
+  color: var(--texto-fijo, #17599b);
 }
 
 .metodo-icono-2,
@@ -231,13 +231,13 @@ body {
 }
 
 .metodo-icono-3 {
-  background: #f0e8ff;
-  color: #6337a5;
+  background: var(--fondo-fijo, #f0e8ff);
+  color: var(--texto-fijo, #6337a5);
 }
 
 .metodo-icono-4 {
-  background: #e8f7ed;
-  color: #188347;
+  background: var(--fondo-fijo, #e8f7ed);
+  color: var(--texto-fijo, #188347);
 }
 
 .metodo-textos {
@@ -312,7 +312,7 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface, #fff);
   box-shadow: 0 1px 3px #00000022;
   transition: transform 0.2s;
 }
@@ -921,5 +921,44 @@ body {
 @media (max-width: 600px) {
   .resumen-metodos {
     grid-template-columns: 1fr;
+  }
+}
+
+/* cambio: conexión con Wompi y dinero por método */
+.wompi-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.wompi-panel.error { border-color: var(--danger-fg); background: var(--danger-bg); }
+.wompi-estado { display: flex; align-items: center; gap: 10px; flex: 1 1 280px; }
+.wompi-estado i { font-size: 22px; color: var(--primary); }
+.wompi-panel.error .wompi-estado i { color: var(--danger-fg); }
+.wompi-estado strong { display: block; font-size: 14px; }
+.wompi-estado span { display: block; font-size: 12.5px; color: var(--text-muted); }
+.wompi-codigos { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 1 320px; }
+.wompi-chip { padding: 3px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+  background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+.btn-sincronizar { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 9px;
+  border: 1px solid var(--primary); background: transparent; color: var(--primary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.btn-sincronizar:hover { background: var(--primary); color: var(--on-primary); }
+.btn-sincronizar:disabled { opacity: .6; cursor: wait; }
+.wompi-badge { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.wompi-badge.si { background: var(--success-bg); color: var(--success-fg); }
+.wompi-badge.no { background: var(--warning-bg); color: var(--warning-fg); }
+.wompi-badge.nd { color: var(--text-muted); }
+.dinero-metodo { display: flex; flex-direction: column; white-space: nowrap; }
+.dinero-metodo strong { font-size: 13.5px; }
+.dinero-metodo small { font-size: 11.5px; color: var(--text-muted); }
+.resumen-dinero .resumen-icono { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+@media (min-width: 1000px) {
+  .resumen-metodos {
+    grid-template-columns: repeat(3, minmax(200px, 300px));
   }
 }

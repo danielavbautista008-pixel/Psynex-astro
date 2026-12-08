@@ -68,7 +68,7 @@ body {
 
 /* Tarjeta Formulario Creación */
 .oferta-form-card {
-  background: #ffffff;
+  background: var(--surface, #ffffff);
   border-radius: 16px;
   padding: 28px;
   width: 100%;
@@ -112,7 +112,7 @@ body {
   border-radius: 8px;
   font-size: 13px;
   color: var(--text, #3d3028);
-  background-color: #fdfcfb;
+  background-color: var(--fondo-fijo, #fdfcfb);
   outline: none;
   transition: border-color 0.3s;
 }
@@ -183,7 +183,7 @@ body {
 }
 
 .data-card {
-  background: #ffffff;
+  background: var(--surface, #ffffff);
   border-radius: 16px;
   padding: 28px;
   box-shadow: 0 4px 20px rgba(75, 52, 37, 0.04);
@@ -242,7 +242,7 @@ body {
 }
 
 .status-activa {
-  background: #e6f4ea;
+  background: var(--fondo-fijo, #e6f4ea);
   color: #1e8e3e;
 }
 
@@ -278,7 +278,7 @@ body {
 }
 
 .btn-actions:hover {
-  background-color: #f8f3ed;
+  background-color: var(--fondo-fijo, #f8f3ed);
 }
 
 .action-buttons-group {
@@ -301,13 +301,13 @@ body {
 }
 
 .btn-accept {
-  background: #e6f4ea;
+  background: var(--fondo-fijo, #e6f4ea);
   color: #1e8e3e;
 }
 
 .btn-reject {
-  background: #fce8e6;
-  color: #d93025;
+  background: var(--fondo-fijo, #fce8e6);
+  color: var(--texto-fijo, #d93025);
 }
 
 /* Footer & Enlaces */
@@ -338,12 +338,12 @@ body {
 }
 
 .page-arrow, .page-num {
-  background: #fdfcfb;
+  background: var(--fondo-fijo, #fdfcfb);
   border: 1px solid #e8e1da;
   border-radius: 8px;
   padding: 6px 12px;
   cursor: pointer;
-  color: #4b3425;
+  color: var(--texto-fijo, #4b3425);
   font-size: 12px;
   font-weight: 500;
 }
@@ -405,7 +405,7 @@ body {
 
 .btn-cancelar-oferta {
   background-color: #e0e0e0;
-  color: #333;
+  color: var(--texto-fijo, #333);
   border: none;
   padding: 10px 18px;
   border-radius: 8px;

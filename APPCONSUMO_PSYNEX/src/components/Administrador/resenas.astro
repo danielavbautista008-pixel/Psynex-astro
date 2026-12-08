@@ -1,0 +1,86 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — components/Administrador/resenas.astro
+// MODERAR RESEÑAS: comentarios que dejan los pacientes a los psicólogos.
+// El admin puede ocultar uno ofensivo (el puntaje sigue en el promedio)
+// y volver a mostrarlo. Mismos estilos de "Pagos de empresas".
+// =====================================================================
+import MenuAdmin from "../Menu/MenuAdmin.astro";
+import "../EmpresaBeneficio/beneficio.css";
+import "./pagosempresas.css";
+import { apiGet } from "../../lib/api";
+
+interface Resena { id: string; puntaje: number; comentario: string; fecha: string; oculta: boolean; paciente: string; psicologo: string }
+const datos = await apiGet<{ resenas: Resena[] }>(Astro.request.headers.get("cookie"), "/api/admin/resenas");
+const resenas = datos?.resenas ?? [];
+const ocultas = resenas.filter((r) => r.oculta).length;
+const fecha = (f: string) => new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" });
+---
+
+<div class="pe-page">
+  <MenuAdmin />
+  <main class="pe-content">
+    <header class="pe-header">
+      <div class="pe-header-left">
+        <div class="pe-header-icon"><i class="bi bi-star-half"></i></div>
+        <div>
+          <h1>Reseñas</h1>
+          <p>Comentarios de los pacientes. Oculta los ofensivos o los que tengan datos personales; las estrellas siguen contando.</p>
+        </div>
+      </div>
+    </header>
+
+    {!datos && (
+      <div class="bnf-aviso error"><i class="bi bi-exclamation-circle"></i><div>No se pudieron cargar las reseñas. Revisa que Deno esté encendido y que ejecutaste <b>mejoras_psynex.sql</b>.</div></div>
+    )}
+
+    <section class="pe-metricas">
+      <div class="bnf-metrica"><small>Comentarios</small><strong>{resenas.length}</strong></div>
+      <div class="bnf-metrica"><small>Visibles</small><strong>{resenas.length - ocultas}</strong></div>
+      <div class="bnf-metrica"><small>Ocultos</small><strong>{ocultas}</strong></div>
+    </section>
+
+    {resenas.length === 0 ? (
+      <section class="bnf-vacio"><i class="bi bi-chat-square-text"></i><h2>Aún no hay comentarios</h2><p>Cuando un paciente califique una cita con comentario, aparecerá aquí.</p></section>
+    ) : (
+      <section class="bnf-card" style="padding:8px 12px">
+        <div class="bnf-tabla-wrap" data-historial>
+          <table class="bnf-tabla pe-tabla">
+            <thead><tr><th>Psicólogo</th><th>Paciente</th><th>Reseña</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              {resenas.map((r) => (
+                <tr>
+                  <td><strong>{r.psicologo}</strong></td>
+                  <td>{r.paciente}</td>
+                  <td style="max-width:340px"><span aria-label={`${r.puntaje} de 5 estrellas`}>{"★".repeat(r.puntaje)}{"☆".repeat(5 - r.puntaje)}</span><br /><span class="pe-espera">{r.comentario}</span></td>
+                  <td>{fecha(r.fecha)}</td>
+                  <td><span class={`bnf-chip ${r.oculta ? "rechazado" : "activo"}`}>{r.oculta ? "Oculta" : "Visible"}</span></td>
+                  <td>
+                    <button type="button" class="bnf-btn pequeno secundario" data-resena={r.id} data-oculta={r.oculta ? "0" : "1"}>
+                      {r.oculta ? "Mostrar" : "Ocultar"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="bnf-error" id="resenaError" role="alert"></p>
+      </section>
+    )}
+  </main>
+</div>
+
+<script>
+  import { apiEnviar, textoError } from "../../lib/api";
+  document.querySelectorAll<HTMLButtonElement>("[data-resena]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      const r = await apiEnviar("PATCH", `/api/admin/resenas/${b.dataset.resena}`, { oculta: b.dataset.oculta === "1" });
+      if (r.ok) return location.reload();
+      const e = document.getElementById("resenaError");
+      if (e) e.textContent = textoError(r.data, "No se pudo actualizar la reseña");
+      b.disabled = false;
+    })
+  );
+</script>

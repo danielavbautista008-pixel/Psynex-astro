@@ -1,0 +1,385 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — components/Administrador/fondo.astro
+// FONDO SOLIDARIO (RF-158 a RF-162)
+//  - Saldo, aportes y usos del fondo.
+//  - Configuración: % de la comisión que entra al fondo y valor por sesión.
+//  - Sesiones voluntarias completadas sin pago: el admin las cubre con el fondo
+//    y el psicólogo recibe el valor (le llega notificación y lo ve en Finanzas).
+// Usa los mismos estilos de "Pagos de empresas".
+// =====================================================================
+import MenuAdmin from "../Menu/MenuAdmin.astro";
+import "../EmpresaBeneficio/beneficio.css";
+import "./pagosempresas.css";
+import { apiGet, pesos } from "../../lib/api";
+
+interface Fondo {
+  config: { porcentaje: number; valorSesion: number };
+  aportes: number;
+  usos: number;
+  saldo: number;
+  sesionesCubiertas: number;
+  movimientos: { id: string; tipo: "Aporte" | "Uso"; monto: number; descripcion: string; fecha: string }[];
+  pendientes: { citaId: string; fechaHora: string; psicologo: string; paciente: string; monto: number }[]; // cambio: + monto (consulta completa)
+}
+
+const datos = await apiGet<{ fondo: Fondo }>(Astro.request.headers.get("cookie"), "/api/admin/fondo");
+// cambio: CITAS SOLIDARIAS — solicitudes de pacientes + psicólogos voluntarios con cupo
+// cambio: CITAS GRATIS — Psynex se las da al paciente; él escoge el psicólogo
+interface Solicitud { id: string; paciente: string; pacienteUsuarioId?: string; motivo: string; modalidad: string; fecha: string }
+interface Candidato { usuarioId: string; nombre: string; porcentaje: number; resultado: string }
+interface Entregado { id: string; paciente: string; estado: string; motivo: string; fecha: string; vence: string }
+const sol = await apiGet<{ pendientes: Solicitud[]; candidatos: Candidato[]; entregados: Entregado[] }>(Astro.request.headers.get("cookie"), "/api/admin/solidarias");
+const pendientesSol = sol?.pendientes ?? [];
+const candidatos = sol?.candidatos ?? [];
+const entregados = sol?.entregados ?? [];
+const f = datos?.fondo;
+// cambio: se le paga a cada psicólogo su consulta COMPLETA, así que "alcanza para" se
+// calcula con lo que piden las sesiones pendientes (o el valor por defecto si no hay)
+const porPagar = f ? f.pendientes.reduce((s, c) => s + c.monto, 0) : 0;
+const alcanza = f ? Math.floor(f.saldo / (f.pendientes.length ? porPagar / f.pendientes.length : f.config.valorSesion)) : 0;
+const fecha = (v: string) =>
+  v ? new Date(v).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" }) : "—";
+---
+
+<div class="pe-page">
+  <MenuAdmin />
+
+  <main class="pe-content">
+    <header class="pe-header">
+      <div class="pe-header-left">
+        <div class="pe-header-icon"><i class="bi bi-gift"></i> <!-- cambio: antes bi-piggy-bank --></div>
+        <div>
+          <h1>Fondo solidario</h1>
+          <p>Una parte de la comisión de cada pago alimenta el fondo. Con él se reconocen las sesiones de los psicólogos voluntarios.</p>
+        </div>
+      </div>
+      {f && <button type="button" class="bnf-btn secundario" id="abrirConfig"><i class="bi bi-gear"></i> Configurar</button>}
+    </header>
+
+    {!f && (
+      <div class="bnf-aviso error"><i class="bi bi-exclamation-circle"></i><div>No se pudo cargar el fondo. Revisa que Deno esté encendido y que ejecutaste <b>mejoras_psynex.sql</b>.</div></div>
+    )}
+
+    {f && (
+      <>
+        <section class="pe-metricas">
+          <div class="bnf-metrica"><small>Saldo disponible</small><strong>{pesos(f.saldo)}</strong></div>
+          <div class="bnf-metrica"><small>Total aportado</small><strong>{pesos(f.aportes)}</strong></div>
+          <div class="bnf-metrica"><small>Sesiones cubiertas</small><strong>{f.sesionesCubiertas}</strong></div>
+          <div class="bnf-metrica"><small>Alcanza para</small><strong>{alcanza} {alcanza === 1 ? "sesión" : "sesiones"}</strong></div>
+        </section>
+
+        <p class="pe-espera" style="margin:0 0 14px">
+          Aporta el <b>{f.config.porcentaje}%</b> de la comisión de Psynex de cada pago · a cada psicólogo se le paga <b>su consulta completa, sin descuentos</b>
+          {f.pendientes.length > 0 && <> · por pagar ahora: <b>{pesos(porPagar)}</b></>}.
+        </p>
+
+        <!-- cambio: CITAS GRATIS — Psynex se las da al paciente (prioridad: mayor puntaje de riesgo);
+             el paciente escoge el psicólogo y el fondo le paga a ese psicólogo -->
+        <section class="bnf-card" style="padding:14px 16px;margin-bottom:18px">
+          <h2 style="font-size:1.05rem;margin:0 0 4px">Citas gratis</h2>
+          <p class="pe-espera" style="margin:0 0 12px">
+            Dale una cita gratis a quien más la necesita. El paciente escoge un psicólogo que recibe citas gratis
+            y, cuando la sesión se completa, el fondo le paga al psicólogo.
+          </p>
+
+          <h3 style="font-size:.95rem;margin:0 0 6px">Sugeridos: mayor puntaje de riesgo (últimos 90 días)</h3>
+          {candidatos.length === 0 ? (
+            <p class="pe-espera">No hay pacientes con resultados recientes sin cita gratis.</p>
+          ) : (
+            <div class="bnf-tabla-wrap" style="margin-bottom:14px">
+              <table class="bnf-tabla pe-tabla">
+                <thead><tr><th>Paciente</th><th>Resultado más alto</th><th>Puntaje</th><th></th></tr></thead>
+                <tbody>
+                  {candidatos.map((c) => (
+                    <tr>
+                      <td><strong>{c.nombre}</strong></td>
+                      <td><span class="pe-espera">{c.resultado}</span></td>
+                      <td><span class={`bnf-chip ${c.porcentaje >= 70 ? "rechazado" : c.porcentaje >= 40 ? "" : "neutro"}`}>{c.porcentaje}%</span></td>
+                      <td><button type="button" class="bnf-btn pequeno" data-dar-gratis={c.usuarioId} data-paciente={c.nombre} data-motivo={`Prioridad por resultado: ${c.resultado}`}>Dar cita gratis</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <h3 style="font-size:.95rem;margin:0 0 6px">Solicitudes de pacientes</h3>
+          {pendientesSol.length === 0 ? (
+            <p class="pe-espera">No hay solicitudes pendientes.</p>
+          ) : (
+            <div class="bnf-tabla-wrap" style="margin-bottom:14px">
+              <table class="bnf-tabla pe-tabla">
+                <thead><tr><th>Paciente</th><th>Motivo</th><th>Pedida</th><th></th></tr></thead>
+                <tbody>
+                  {pendientesSol.map((s) => (
+                    <tr>
+                      <td><strong>{s.paciente}</strong></td>
+                      <td style="max-width:320px"><span class="pe-espera">{s.motivo}</span></td>
+                      <td>{fecha(s.fecha)}</td>
+                      <td>
+                        <div class="pe-acciones">
+                          <button type="button" class="bnf-btn pequeno" data-dar-gratis={s.pacienteUsuarioId} data-solicitud={s.id} data-paciente={s.paciente} data-motivo={`Lo pidió: ${s.motivo}`.slice(0, 300)}>Dar cita gratis</button>
+                          <button type="button" class="bnf-btn pequeno secundario" data-rechazar-sol={s.id} data-paciente={s.paciente}>Rechazar</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {entregados.length > 0 && (
+            <details>
+              <summary class="pe-espera" style="cursor:pointer">Citas gratis entregadas ({entregados.length})</summary>
+              <div class="bnf-tabla-wrap" style="margin-top:8px">
+                <table class="bnf-tabla pe-tabla">
+                  <thead><tr><th>Paciente</th><th>Estado</th><th>Entregada</th><th>Vence</th></tr></thead>
+                  <tbody>
+                    {entregados.map((e) => (
+                      <tr>
+                        <td>{e.paciente}</td>
+                        <td><span class={`bnf-chip ${e.estado === "Usado" ? "activo" : e.estado === "Vencido" ? "rechazado" : "neutro"}`}>{e.estado === "Disponible" ? "Sin usar" : e.estado}</span></td>
+                        <td>{fecha(e.fecha)}</td>
+                        <td>{fecha(e.vence)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
+        </section>
+
+        <section class="bnf-card" style="padding:14px 16px;margin-bottom:18px">
+          <h2 style="font-size:1.05rem;margin:0 0 10px">Citas gratis completadas: pagarle al psicólogo</h2>
+          {f.pendientes.length === 0 ? (
+            <p class="pe-espera">No hay sesiones voluntarias completadas pendientes.</p>
+          ) : (
+            <div class="bnf-tabla-wrap">
+              <table class="bnf-tabla pe-tabla">
+                <thead><tr><th>Fecha</th><th>Psicólogo</th><th>Paciente</th><th></th></tr></thead>
+                <tbody>
+                  {f.pendientes.map((c) => (
+                    <tr>
+                      <td>{c.fechaHora}</td>
+                      <td><strong>{c.psicologo}</strong></td>
+                      <td>{c.paciente}</td>
+                      <td>
+                        <button type="button" class="bnf-btn pequeno" data-cubrir={c.citaId} data-psicologo={c.psicologo} disabled={f.saldo < c.monto}>
+                          Pagar {pesos(c.monto)}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {f.pendientes.length > 0 && f.pendientes.some((c) => f.saldo < c.monto) && (
+            <p class="pe-espera" style="margin-top:8px"><i class="bi bi-info-circle"></i> El saldo todavía no alcanza para pagar algunas sesiones.</p>
+          )}
+          <p class="bnf-error" id="cubrirError" role="alert"></p>
+        </section>
+
+        <section class="bnf-card" style="padding:14px 16px">
+          <h2 style="font-size:1.05rem;margin:0 0 10px">Movimientos</h2>
+          {f.movimientos.length === 0 ? (
+            <p class="pe-espera">Aún no hay movimientos. Los aportes entran solos cuando se confirma un pago.</p>
+          ) : (
+            <div class="bnf-tabla-wrap" data-historial>
+              <table class="bnf-tabla pe-tabla">
+                <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Monto</th></tr></thead>
+                <tbody>
+                  {f.movimientos.map((m) => (
+                    <tr>
+                      <td>{fecha(m.fecha)}</td>
+                      <td><span class={`bnf-chip ${m.tipo === "Aporte" ? "activo" : "neutro"}`}>{m.tipo === "Aporte" ? "Aporte" : "Sesión cubierta"}</span></td>
+                      <td class="pe-espera">{m.descripcion}</td>
+                      <td><strong>{m.tipo === "Aporte" ? "+" : "−"}{pesos(m.monto)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </>
+    )}
+  </main>
+
+  <!-- cambio: DAR CITA GRATIS -->
+  <div class="bnf-overlay" id="modalDarGratis" aria-hidden="true">
+    <div class="bnf-dialog" role="dialog" aria-modal="true" aria-labelledby="darGratisTitulo">
+      <div class="bnf-dialog-top">
+        <div><h3 id="darGratisTitulo">Dar cita gratis</h3><p id="darGratisDe"></p></div>
+        <button type="button" class="bnf-cerrar" data-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <p class="pe-espera">El paciente tendrá 60 días para usarla con un psicólogo que reciba citas gratis. Le llega una notificación.</p>
+      <div class="bnf-campo">
+        <label for="darGratisMotivo">Motivo (solo lo ve el equipo de Psynex)</label>
+        <textarea id="darGratisMotivo" rows="2" maxlength="300"></textarea>
+      </div>
+      <p class="bnf-error" id="darGratisError" role="alert"></p>
+      <div class="bnf-dialog-acciones">
+        <button type="button" class="bnf-btn secundario" data-cerrar>Cancelar</button>
+        <button type="button" class="bnf-btn" id="confirmarDarGratis">Dar cita gratis</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- cambio: RECHAZAR solicitud solidaria -->
+  <div class="bnf-overlay" id="modalRechazarSol" aria-hidden="true">
+    <div class="bnf-dialog" role="dialog" aria-modal="true" aria-labelledby="rechSolTitulo">
+      <div class="bnf-dialog-top">
+        <div><h3 id="rechSolTitulo">Rechazar solicitud</h3><p id="rechSolDe"></p></div>
+        <button type="button" class="bnf-cerrar" data-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="bnf-campo">
+        <label for="rechSolTexto">Respuesta para el paciente</label>
+        <textarea id="rechSolTexto" rows="3" maxlength="300" placeholder="Ej: Este mes no hay cupos voluntarios; inténtalo de nuevo la próxima semana."></textarea>
+      </div>
+      <p class="bnf-error" id="rechSolError" role="alert"></p>
+      <div class="bnf-dialog-acciones">
+        <button type="button" class="bnf-btn secundario" data-cerrar>Cancelar</button>
+        <button type="button" class="bnf-btn" id="confirmarRechSol">Enviar respuesta</button>
+      </div>
+    </div>
+  </div>
+
+  {f && (
+    <div class="bnf-overlay" id="modalConfig" aria-hidden="true">
+      <div class="bnf-dialog" role="dialog" aria-modal="true" aria-labelledby="configTitulo">
+        <div class="bnf-dialog-top">
+          <div><h3 id="configTitulo">Configurar fondo</h3><p>Los cambios aplican a los pagos nuevos.</p></div>
+          <button type="button" class="bnf-cerrar" data-cerrar aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="bnf-campo">
+          <label for="cfgPorcentaje">% de la comisión que va al fondo</label>
+          <input id="cfgPorcentaje" type="number" min="0" max="100" step="1" value={f.config.porcentaje} class="form-control form-control-sm" />
+        </div>
+        <div class="bnf-campo">
+          <label for="cfgValor">Valor por sesión si el psicólogo no tiene precio (COP)</label>
+          <input id="cfgValor" type="number" min="1000" step="1000" value={f.config.valorSesion} class="form-control form-control-sm" />
+        </div>
+        <p class="bnf-error" id="configError" role="alert"></p>
+        <div class="bnf-dialog-acciones">
+          <button type="button" class="bnf-btn secundario" data-cerrar>Cancelar</button>
+          <button type="button" class="bnf-btn" id="guardarConfig">Guardar</button>
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+
+<script>
+  import { apiEnviar, textoError, API_URL } from "../../lib/api";
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+  const modal = $("modalConfig");
+  const cerrar = () => {
+    document.querySelectorAll(".bnf-overlay.visible").forEach((m) => { m.classList.remove("visible"); m.setAttribute("aria-hidden", "true"); });
+  };
+  const abrirM = (id: string) => { $(id)?.classList.add("visible"); $(id)?.setAttribute("aria-hidden", "false"); };
+  document.querySelectorAll(".bnf-overlay").forEach((m) => {
+    m.addEventListener("click", (e) => { if (e.target === m) cerrar(); });
+    m.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", cerrar));
+  });
+
+  // ---- cambio: DAR CITA GRATIS ----
+  {
+    let paciente = "", solicitud = "";
+    document.querySelectorAll<HTMLButtonElement>("[data-dar-gratis]").forEach((b) =>
+      b.addEventListener("click", () => {
+        paciente = b.dataset.darGratis ?? "";
+        solicitud = b.dataset.solicitud ?? "";
+        const de = $("darGratisDe");
+        if (de) de.textContent = b.dataset.paciente ?? "";
+        const m = $<HTMLTextAreaElement>("darGratisMotivo");
+        if (m) m.value = b.dataset.motivo ?? "";
+        const e = $("darGratisError");
+        if (e) e.textContent = "";
+        abrirM("modalDarGratis");
+      })
+    );
+    const btn = $<HTMLButtonElement>("confirmarDarGratis");
+    btn?.addEventListener("click", async () => {
+      const motivo = ($<HTMLTextAreaElement>("darGratisMotivo")?.value ?? "").trim();
+      const e = $("darGratisError");
+      if (motivo.length < 3) { if (e) e.textContent = "Escribe el motivo."; return; }
+      btn.disabled = true;
+      const r = await apiEnviar("POST", "/api/admin/solidarias/otorgar", { pacienteUsuarioId: paciente, motivo, solicitudId: solicitud || undefined });
+      if (r.ok) return location.reload();
+      if (e) e.textContent = textoError(r.data, "No se pudo dar la cita gratis");
+      btn.disabled = false;
+    });
+  }
+
+  // ---- cambio: RECHAZAR solicitud solidaria ----
+  {
+    let solicitud = "";
+    document.querySelectorAll<HTMLButtonElement>("[data-rechazar-sol]").forEach((b) =>
+      b.addEventListener("click", () => {
+        solicitud = b.dataset.rechazarSol ?? "";
+        const de = $("rechSolDe");
+        if (de) de.textContent = b.dataset.paciente ?? "";
+        const t = $<HTMLTextAreaElement>("rechSolTexto");
+        if (t) t.value = "";
+        const e = $("rechSolError");
+        if (e) e.textContent = "";
+        abrirM("modalRechazarSol");
+      })
+    );
+    const btn = $<HTMLButtonElement>("confirmarRechSol");
+    btn?.addEventListener("click", async () => {
+      const respuesta = ($<HTMLTextAreaElement>("rechSolTexto")?.value ?? "").trim();
+      const e = $("rechSolError");
+      if (respuesta.length < 5) { if (e) e.textContent = "Escribe una respuesta para el paciente (mínimo 5 caracteres)."; return; }
+      btn.disabled = true;
+      const r = await apiEnviar("POST", `/api/admin/solidarias/${solicitud}/rechazar`, { respuesta });
+      if (r.ok) return location.reload();
+      if (e) e.textContent = textoError(r.data, "No se pudo enviar la respuesta");
+      btn.disabled = false;
+    });
+  }
+  $("abrirConfig")?.addEventListener("click", () => { modal?.classList.add("visible"); modal?.setAttribute("aria-hidden", "false"); });
+  modal?.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
+  modal?.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", cerrar));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
+
+  const guardar = $<HTMLButtonElement>("guardarConfig");
+  guardar?.addEventListener("click", async () => {
+    const porcentaje = Number($<HTMLInputElement>("cfgPorcentaje")?.value);
+    const valorSesion = Number($<HTMLInputElement>("cfgValor")?.value);
+    guardar.disabled = true;
+    const r = await apiEnviar("PUT", "/api/admin/fondo/configuracion", { porcentaje, valorSesion });
+    if (r.ok) return location.reload();
+    const e = $("configError");
+    if (e) e.textContent = textoError(r.data, "No se pudo guardar");
+    guardar.disabled = false;
+  });
+
+  // Cubrir: doble toque para confirmar
+  document.querySelectorAll<HTMLButtonElement>("[data-cubrir]").forEach((b) => {
+    const original = b.textContent ?? "";
+    let armado = false;
+    b.addEventListener("click", async () => {
+      if (!armado) {
+        armado = true;
+        b.textContent = "¿Confirmar?";
+        setTimeout(() => { armado = false; if (!b.disabled) b.textContent = original; }, 3000);
+        return;
+      }
+      b.disabled = true;
+      b.textContent = "Cubriendo…";
+      const r = await apiEnviar("POST", `/api/admin/fondo/cubrir/${b.dataset.cubrir}`, {});
+      if (r.ok) return location.reload();
+      const e = $("cubrirError");
+      if (e) e.textContent = textoError(r.data, "No se pudo cubrir la sesión");
+      b.disabled = false;
+      b.textContent = original;
+    });
+  });
+</script>

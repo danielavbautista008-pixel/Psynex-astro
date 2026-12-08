@@ -42,6 +42,16 @@ const fechaNum = (f: string) =>
   new Date(f).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ZONA });
 const fechaTexto = (f: string) =>
   new Date(f).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: ZONA }).replace(".", "");
+// cambio: estado del reclamo en palabras y su color
+const ESTADO_RECLAMO: Record<string, { texto: string; clase: string }> = {
+  Abierto: { texto: "Enviado", clase: "is-pendiente" },
+  EnRevision: { texto: "En revisión", clase: "is-pendiente" },
+  Resuelto: { texto: "Resuelto", clase: "" },
+  Rechazado: { texto: "Rechazado", clase: "is-rechazado" },
+};
+const estadoReclamo = (e: string) => ESTADO_RECLAMO[e] ?? { texto: e, clase: "is-pendiente" };
+const reclamosRespondidos = reclamos.filter((r) => r.Respuesta).length;
+
 // "2026-10" para filtrar por mes (en hora de Colombia)
 const mesDe = (f: string) => {
   const d = new Date(f).toLocaleDateString("en-CA", { year: "numeric", month: "2-digit", timeZone: ZONA });
@@ -132,7 +142,7 @@ const datos = {
         <span>Cuenta bancaria</span>
         <strong class="fin-bank-name" id="banco-resumen">{principal ? principal.Banco : "Sin cuenta"}</strong>
         <div class="fin-bank-row">
-          <small id="cuenta-resumen">{principal ? principal.NumeroCuenta : "Agrega una cuenta"}</small>
+          <small id="cuenta-resumen">{principal ? `${principal.NumeroCuenta} · ${principal.TitularCuenta}` : "Agrega una cuenta"}</small> {/* cambio: se muestra el titular */}
           <button class="fin-btn fin-btn-outline fin-btn-sm" data-open="modal-cuentas">{principal ? "Ver detalles" : "Agregar"}</button>
         </div>
       </article>
@@ -184,13 +194,16 @@ const datos = {
                   data-neto={m.MontoNeto}
                   data-pagado={m.FechaPago ? fechaTexto(m.FechaPago) : "—"}
                   data-transferido={m.FechaTransferencia ? fechaTexto(m.FechaTransferencia) : ""}
+                  data-pago-id={m.PagoId}
+                  data-comprobante={Number(m.TieneComprobante) === 1 ? "1" : ""}
                 >
                   <td>{m.FechaPago ? fechaNum(m.FechaPago) : "—"}</td>
                   <td class="fin-description">Consulta {modalidad(m.Modalidad)} · {m.PacienteNombre}</td>
                   <td>{tipoDe(m)}</td>
                   <td>
-                    <span class={`fin-status ${m.EstadoTransferencia === "Transferido" ? "" : "is-pendiente"}`}>
-                      {m.EstadoTransferencia === "Transferido" ? "Transferido" : "Por transferir"}
+                    {/* cambio: las citas en $0 (gratis/voluntarias) no se "transfieren" */}
+                    <span class={`fin-status ${m.EstadoTransferencia === "Transferido" || Number(m.MontoNeto) === 0 ? "" : "is-pendiente"}`}>
+                      {Number(m.MontoNeto) === 0 ? "Sin costo" : m.EstadoTransferencia === "Transferido" ? "Pagado" : "Por pagar"}
                     </span>
                   </td>
                   <td class="fin-right fin-income">+ {pesos(Number(m.MontoNeto))}</td>
@@ -268,7 +281,7 @@ const datos = {
           <div>
             <small>Cuenta de destino</small>
             <strong id="transfer-banco">{principal ? `${principal.Banco} · ${principal.TipoCuenta}` : "Sin cuenta registrada"}</strong>
-            <small id="transfer-cuenta">{principal?.NumeroCuenta ?? ""}</small>
+            <small id="transfer-cuenta">{principal ? `${principal.NumeroCuenta} · Titular: ${principal.TitularCuenta}` : ""}</small> {/* cambio: se muestra el titular */}
           </div>
           <div><small>Por transferir</small><strong>{pesos(resumen.porTransferir)}</strong></div>
         </div>
@@ -283,18 +296,21 @@ const datos = {
           <div><span class="fin-kicker">SOPORTE FINANCIERO</span><h2>Reclamos</h2></div>
         </div>
         <p>Registra una duda sobre un movimiento o pago.</p>
-        {reclamos.length > 0 && (
-          <ul class="fin-reclamos">
-            {reclamos.slice(0, 3).map((r) => (
-              <li>
-                <span>{r.Motivo}</span>
-                <span class={`fin-status ${r.Estado === "Resuelto" || r.Estado === "Cerrado" ? "" : "is-pendiente"}`}>{r.Estado}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {/* cambio: los reclamos ya no se listan aquí; se ven solo con el botón de tres puntos */}
         <div class="fin-action-row">
           <button class="fin-btn fin-btn-outline" data-open="modal-reclamo">Crear reclamo</button>
+          {/* cambio: "Mis reclamos" como botón de tres puntos (el puntico avisa si hay respuestas) */}
+          {reclamos.length > 0 && (
+            <button
+              class="fin-btn fin-btn-outline fin-btn-puntos"
+              data-open="modal-mis-reclamos"
+              title="Mis reclamos"
+              aria-label={`Mis reclamos${reclamosRespondidos > 0 ? `, ${reclamosRespondidos} con respuesta` : ""}`}
+            >
+              <i class="bi bi-three-dots"></i>
+              {reclamosRespondidos > 0 && <span class="fin-puntos-aviso" aria-hidden="true"></span>}
+            </button>
+          )}
         </div>
       </article>
 
@@ -354,7 +370,45 @@ const datos = {
     <div class="fin-breakdown fin-breakdown-total"><strong>Total que recibes</strong><strong id="pago-neto">$0</strong></div>
     <p class="fin-modal-nota" id="pago-transferencia"></p>
     <footer class="fin-modal-actions">
+      <!-- cambio: comprobante de la transferencia que subió el administrador -->
+      <a class="fin-btn fin-btn-outline" id="pago-comprobante" href="#" target="_blank" rel="noopener" hidden><i class="bi bi-file-earmark-check"></i> Ver comprobante</a>
       <button class="fin-btn fin-btn-outline" data-close>Cerrar</button>
+    </footer>
+  </section>
+</div>
+
+<!-- cambio: MIS RECLAMOS — estado y respuesta del administrador -->
+<div class="fin-modal" id="modal-mis-reclamos" hidden>
+  <button class="fin-backdrop" data-close aria-label="Cerrar"></button>
+  <section class="fin-modal-card" role="dialog" aria-modal="true" aria-labelledby="titulo-mis-reclamos">
+    <header class="fin-modal-heading">
+      <div><h2 id="titulo-mis-reclamos">Mis reclamos</h2><p>Estado de cada reclamo y lo que respondió el administrador.</p></div>
+      <button class="fin-close" data-close aria-label="Cerrar">×</button>
+    </header>
+    <div class="fin-mis-reclamos">
+      {reclamos.map((r) => (
+        <article class="fin-reclamo-item">
+          <div class="fin-reclamo-top">
+            <strong>{r.Motivo}</strong>
+            <span class={`fin-status ${estadoReclamo(r.Estado).clase}`}>{estadoReclamo(r.Estado).texto}</span>
+          </div>
+          <small>Enviado el {fechaTexto(r.CreadoEn)}</small>
+          <p>{r.Descripcion}</p>
+          {r.Respuesta ? (
+            <div class="fin-reclamo-respuesta">
+              <span><i class="bi bi-reply-fill"></i> Respuesta del administrador{r.RespondidoEn ? ` · ${fechaTexto(r.RespondidoEn)}` : ""}</span>
+              <p>{r.Respuesta}</p>
+            </div>
+          ) : (
+            <p class="fin-reclamo-espera">
+              {r.Estado === "EnRevision" ? "El administrador lo está revisando. Te avisaremos cuando responda." : "Todavía no tiene respuesta. Te avisaremos cuando la tenga."}
+            </p>
+          )}
+        </article>
+      ))}
+    </div>
+    <footer class="fin-modal-actions">
+      <button type="button" class="fin-btn fin-btn-outline" data-close>Cerrar</button>
     </footer>
   </section>
 </div>
@@ -491,7 +545,7 @@ const datos = {
 <script type="application/json" id="fin-datos" set:html={JSON.stringify(datos).replace(/</g, "\\u003c")}></script>
 
 <script>
-  import { apiEnviar, textoError, pesos } from "../../lib/api";
+  import { apiEnviar, textoError, pesos, API_URL } from "../../lib/api"; // cambio: + API_URL (comprobante)
 
   const toast = document.querySelector<HTMLDivElement>("#fin-toast");
   const datos = JSON.parse(document.querySelector("#fin-datos")?.textContent || "{}");
@@ -551,6 +605,13 @@ const datos = {
     if (closeButton) closeModal(closeButton.closest<HTMLElement>(".fin-modal"));
   });
 
+  // cambio: desde la notificación del reclamo (?reclamos=1) se abre "Mis reclamos"
+  if (new URLSearchParams(location.search).get("reclamos") === "1") {
+    if (document.getElementById("modal-mis-reclamos")) openModal("modal-mis-reclamos");
+    // Se quita el ?reclamos=1 de la dirección: al recargar ya no se vuelve a abrir sola
+    history.replaceState(null, "", location.pathname);
+  }
+
   document.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
     document.querySelectorAll<HTMLElement>(".fin-modal:not([hidden])").forEach((modal) => closeModal(modal));
@@ -603,7 +664,9 @@ const datos = {
       if (mensaje) mensaje.textContent = textoError(r.data, "No se pudo guardar la cuenta");
       return;
     }
-    notify("Cuenta guardada.");
+    // cambio: se cierra la ventana enseguida (antes quedaba abierta y parecía que no guardaba)
+    closeModal($("#modal-cuenta-form"));
+    notify("Cuenta guardada. Actualizando…");
     window.setTimeout(() => location.reload(), 700);
   });
 
@@ -651,13 +714,21 @@ const datos = {
       texto("#pago-comision-texto", `Comisión de Psynex (${Number(d.porcentaje || 0)}%)`);
       texto("#pago-comision", `− ${pesos(Number(d.comision || 0))}`);
       texto("#pago-neto", pesos(Number(d.neto || 0)));
-      texto("#pago-transferencia", transferido
-        ? `Psynex te lo transfirió el ${d.transferido}.`
-        : "Psynex aún no te lo ha transferido.");
+      const sinCosto = Number(d.neto || 0) === 0;
+      texto("#pago-transferencia", sinCosto
+        ? "Esta cita no tuvo costo, así que no hay nada que pagarte."
+        : transferido
+          ? (d.transferido ? `Psynex te lo pagó el ${d.transferido}.` : "Psynex ya te lo pagó.")
+          : "Psynex aún no te lo ha pagado.");
+      const comp = $<HTMLAnchorElement>("#pago-comprobante");
+      if (comp) {
+        comp.hidden = !(transferido && d.comprobante === "1");
+        comp.href = `${API_URL}/api/psicologo/finanzas/pagos/${encodeURIComponent(d.pagoId || "")}/comprobante`;
+      }
       const estado = $("#pago-estado");
       if (estado) {
-        estado.textContent = transferido ? "Transferido" : "Por transferir";
-        estado.classList.toggle("is-pendiente", !transferido);
+        estado.textContent = sinCosto ? "Sin costo" : transferido ? "Pagado" : "Por pagar";
+        estado.classList.toggle("is-pendiente", !transferido && !sinCosto);
       }
       if (d.tipo === "Gratuita") texto("#pago-descripcion", `${d.description} (gratuita)`);
       openModal("modal-pago");

@@ -13,6 +13,7 @@
 //   GET /api/paciente/resultados/:id
 // =====================================================================
 import { API_URL, apiGet } from "../../lib/api";
+import RecortarHistorial from "../Comun/RecortarHistorial.astro"; // cambio: historial de los últimos 30 días + "Ver anteriores"
 
 interface Props {
   modo: "parati" | "registro";
@@ -50,23 +51,26 @@ const volver = modo === "registro" ? "/Paciente/Registro" : "/Paciente/ParaTi";
 ---
 
 <div class:list={["hr-raiz", `hr-${modo}`]} data-api={API_URL} data-volver={volver}>
-  {modo === "registro" && (
-    <button type="button" class="hr-abrir" id="hrAbrir" aria-expanded="false" aria-controls="hrPanel">
-      <i class="bi bi-clock-history"></i>
-      <span>
-        <strong>Historial de cuestionarios asignados</strong>
-        <small>{lista.length} {lista.length === 1 ? "respondido" : "respondidos"} · toca para ver</small>
-      </span>
-      <i class="bi bi-chevron-down hr-flecha"></i>
-    </button>
-  )}
+  {/* cambio: en Para ti también se abre con un botón ("Mis resultados"), igual que en Registro diario */}
+  <button type="button" class="hr-abrir" id="hrAbrir" aria-expanded="false" aria-controls="hrPanel">
+    <i class={modo === "registro" ? "bi bi-clock-history" : "bi bi-clipboard-data"}></i>
+    <span>
+      <strong>{modo === "registro" ? "Historial de cuestionarios asignados" : "Mis resultados"}</strong>
+      <small>
+        {lista.length} {modo === "registro"
+          ? (lista.length === 1 ? "respondido" : "respondidos")
+          : (lista.length === 1 ? "cuestionario respondido" : "cuestionarios respondidos")} · toca para ver
+      </small>
+    </span>
+    <i class="bi bi-chevron-down hr-flecha"></i>
+  </button>
 
-  <section class:list={["hr-panel", { cerrado: modo === "registro" }]} id="hrPanel">
+  <section class="hr-panel cerrado" id="hrPanel">
     <div class="hr-panel-dentro">
+      {/* cambio: gráfica de evolución (PHQ-9 y GAD-7) con todos sus resultados */}
       {modo === "parati" && (
-        <div class="hr-top">
-          <h2 class="section-heading">Mis resultados</h2>
-          <small>{lista.length} {lista.length === 1 ? "cuestionario respondido" : "cuestionarios respondidos"}</small>
+        <div class="hr-evolucion" id="hrEvolucion"
+          data-puntos={JSON.stringify(todos.map((r) => ({ sigla: r.cuestionario.sigla, puntaje: r.puntaje, maximo: r.maximo, fecha: r.fecha })))}>
         </div>
       )}
 
@@ -79,9 +83,9 @@ const volver = modo === "registro" ? "/Paciente/Registro" : "/Paciente/ParaTi";
         </p>
       )}
 
-      <div class="hr-lista">
+      <div class="hr-lista" data-historial>
         {lista.map((r) => (
-          <button type="button" class="hr-item" data-resultado={r.id}>
+          <button type="button" class="hr-item" data-resultado={r.id} data-hfecha={r.fecha}>
             <span class={`hr-nivel ${nivelDe(r.nivel).clase}`}>{nivelDe(r.nivel).texto}</span>
             <span class="hr-info">
               <strong>{r.cuestionario.sigla}</strong>
@@ -139,13 +143,29 @@ const volver = modo === "registro" ? "/Paciente/Registro" : "/Paciente/ParaTi";
   </div>
 </div>
 
+<RecortarHistorial />
+
 <script>
+  import { pintarEvolucion } from "../../lib/graficaEvolucion"; // cambio: gráfica de evolución
+
+  const evo = document.getElementById("hrEvolucion");
+  if (evo) {
+    let puntos = [];
+    try { puntos = JSON.parse(evo.dataset.puntos ?? "[]"); } catch { /* sin datos */ }
+    // Solo se muestra si hay PHQ-9 o GAD-7
+    if (puntos.some((p: { sigla: string }) => /^(PHQ-?9|GAD-?7)$/i.test(String(p.sigla).replace(/\s/g, "")))) {
+      pintarEvolucion(evo, puntos, "Tu evolución");
+    } else {
+      evo.remove();
+    }
+  }
+
   const raiz = document.querySelector<HTMLElement>(".hr-raiz");
   const API = raiz?.dataset.api ?? "http://localhost:8001"; // cambio (túnel): "" = misma dirección de la página
   const volver = raiz?.dataset.volver || "/Paciente/ParaTi";
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
-  // ---- Registro diario: abrir / cerrar el historial en la misma vista ----
+  // ---- Abrir / cerrar el historial en la misma vista (Registro diario y Para ti) ----
   const boton = $("hrAbrir");
   const panel = $("hrPanel");
   boton?.addEventListener("click", () => {
@@ -373,8 +393,18 @@ const volver = modo === "registro" ? "/Paciente/Registro" : "/Paciente/ParaTi";
     overflow: hidden;
   }
 
-  .hr-registro .hr-panel-dentro {
+  .hr-registro .hr-panel-dentro,
+  .hr-parati .hr-panel-dentro {
     padding-top: 12px;
+  }
+
+  /* cambio: tarjeta de la gráfica de evolución */
+  .hr-evolucion {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
   }
 
   .hr-lista {

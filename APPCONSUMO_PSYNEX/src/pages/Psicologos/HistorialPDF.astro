@@ -1,0 +1,138 @@
+---
+// =====================================================================
+// cambio: PÁGINA NUEVA — historial clínico del paciente para IMPRIMIR / GUARDAR EN PDF
+// /Psicologos/HistorialPDF?id=<PerfiluId del paciente>
+// Solo el psicólogo tratante (el backend valida que sea su paciente).
+// Incluye: datos, consentimiento informado, citas, resultados de cuestionarios,
+// notas de sesión y el diario de ánimo QUE EL PACIENTE DECIDIÓ COMPARTIR.
+// Se abre el diálogo de impresión del navegador -> "Guardar como PDF".
+// =====================================================================
+import { apiGet } from "../../lib/api";
+
+const id = Astro.url.searchParams.get("id") ?? "";
+const cookie = Astro.request.headers.get("cookie");
+const valido = /^[0-9a-f-]{36}$/i.test(id);
+const [h, d] = valido
+  ? await Promise.all([
+      apiGet<any>(cookie, `/api/psicologo/pacientes/${encodeURIComponent(id)}`),
+      apiGet<any>(cookie, `/api/psicologo/pacientes/${encodeURIComponent(id)}/diario`),
+    ])
+  : [null, null];
+if (!h?.paciente) return Astro.redirect("/Psicologos/Pacientes");
+
+const p = h.paciente;
+const ZONA = "America/Bogota";
+const fecha = (v: string) => v ? new Date(v).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: ZONA }) : "—";
+const fechaHora = (v: string) => v ? new Date(v).toLocaleString("es-CO", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: ZONA }) : "—";
+const TEXTO = ["", "Muy mal", "Mal", "Normal", "Bien", "Muy bien"];
+const citas: any[] = h.citas ?? [];
+const resultados: any[] = h.resultados ?? [];
+const notas: any[] = h.notas ?? [];
+const diario: any[] = d?.registros ?? [];
+const generado = new Date().toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: ZONA });
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Historial · {p.nombre} | Psynex</title>
+  <style>
+    body { margin: 0; padding: 32px; font-family: Arial, sans-serif; font-size: 12.5px; color: #222; background: #fff; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #2f8f8a; padding-bottom: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 20px; color: #2f8f8a; }
+    h2 { margin: 22px 0 8px; font-size: 14.5px; color: #2f8f8a; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+    .conf { font-size: 11px; color: #a33; font-weight: bold; text-align: right; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { background: #f3f7f7; font-size: 11.5px; }
+    .datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 20px; }
+    .nota { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid #2f8f8a; background: #f8fbfb; white-space: pre-wrap; }
+    .vacio { color: #888; font-style: italic; }
+    .acciones { position: fixed; top: 14px; right: 14px; display: flex; gap: 8px; }
+    .acciones button { padding: 8px 14px; border: 0; border-radius: 999px; background: #2f8f8a; color: #fff; font-weight: bold; cursor: pointer; }
+    .acciones button.borde { background: #fff; color: #2f8f8a; border: 1px solid #2f8f8a; }
+    footer { margin-top: 28px; font-size: 10.5px; color: #888; border-top: 1px solid #ddd; padding-top: 8px; }
+    @media print { .acciones { display: none; } body { padding: 0; } h2 { break-after: avoid; } tr, .nota { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <div class="acciones">
+    <button type="button" id="imprimir">Guardar como PDF</button>
+    <button type="button" class="borde" id="cerrar">Cerrar</button>
+  </div>
+
+  <header>
+    <div>
+      <h1>Historia clínica psicológica</h1>
+      <div>Psynex · generado el {generado}</div>
+    </div>
+    <div class="conf">DOCUMENTO CONFIDENCIAL<br />Ley 1090 de 2006 · Ley 1581 de 2012</div>
+  </header>
+
+  <h2>Datos del paciente</h2>
+  <div class="datos">
+    <div><b>Nombre:</b> {p.nombre}</div>
+    <div><b>Fecha de nacimiento:</b> {p.fechaNacimiento ? fecha(p.fechaNacimiento) : "—"}</div>
+    <div><b>Correo:</b> {p.email ?? "—"}</div>
+    <div><b>Teléfono:</b> {p.telefono ?? "—"}</div>
+    <div><b>Género:</b> {p.genero ?? "—"}</div>
+    <div><b>Ocupación:</b> {p.ocupacion ?? "—"}</div>
+    <div><b>Sesiones realizadas:</b> {p.sesiones}</div>
+    <div><b>Consentimiento informado:</b> {d?.consentimiento ? `aceptado el ${fechaHora(d.consentimiento.replace(" ", "T") + ":00-05:00")}` : "no registrado"}</div>
+  </div>
+
+  <h2>Citas</h2>
+  {citas.length ? (
+    <table>
+      <thead><tr><th>Fecha</th><th>Modalidad</th><th>Tipo</th><th>Estado</th><th>Motivo de consulta</th></tr></thead>
+      <tbody>
+        {citas.map((c) => (
+          <tr><td>{fechaHora(c.FechaHora)}</td><td>{c.Modalidad}</td><td>{c.TipoCita ?? "Individual"}</td><td>{c.Estado}</td><td>{c.RazonConsulta ?? "—"}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  ) : <p class="vacio">Sin citas.</p>}
+
+  <h2>Resultados de cuestionarios</h2>
+  {resultados.length ? (
+    <table>
+      <thead><tr><th>Fecha</th><th>Cuestionario</th><th>Puntaje</th><th>Interpretación</th></tr></thead>
+      <tbody>
+        {resultados.map((r) => (
+          <tr><td>{fecha(r.FechaRespuesta)}</td><td>{r.NombreCuestionario}</td><td>{r.PuntajeTotal}{r.PuntajeMaximo ? ` / ${r.PuntajeMaximo}` : ""}</td><td>{r.Interpretacion ?? "—"}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  ) : <p class="vacio">Sin cuestionarios respondidos.</p>}
+
+  <h2>Notas de sesión</h2>
+  {notas.length ? notas.map((n) => (
+    <p class="nota"><b>{fechaHora(n.CreadoEn)}</b><br />{n.Contenido}</p>
+  )) : <p class="vacio">Sin notas.</p>}
+
+  <h2>Diario de ánimo compartido por el paciente</h2>
+  {diario.length ? (
+    <table>
+      <thead><tr><th>Día</th><th>Ánimo</th><th>Emociones</th><th>Causas</th><th>Sueño</th><th>Nota</th></tr></thead>
+      <tbody>
+        {diario.map((r) => (
+          <tr><td>{fecha(`${r.fecha}T12:00:00-05:00`)}</td><td>{TEXTO[r.estado]}</td><td>{r.emociones.join(", ") || "—"}</td><td>{r.causas.join(", ") || "—"}</td><td>{r.sueno ? `${r.sueno} h` : "—"}</td><td>{r.nota || "—"}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  ) : <p class="vacio">El paciente no ha compartido su diario.</p>}
+
+  <footer>
+    Este documento contiene información de salud protegida por el secreto profesional. Solo debe usarlo el psicólogo tratante.
+    No lo compartas sin la autorización del paciente.
+  </footer>
+
+  <script>
+    document.getElementById("imprimir")?.addEventListener("click", () => window.print());
+    document.getElementById("cerrar")?.addEventListener("click", () => window.close());
+    setTimeout(() => window.print(), 600);
+  </script>
+</body>
+</html>
