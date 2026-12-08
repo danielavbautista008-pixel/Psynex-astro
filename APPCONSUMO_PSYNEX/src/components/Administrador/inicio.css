@@ -410,7 +410,7 @@
 
 .icon-blue {
 
-  background: #e5f0ff;
+  background: var(--fondo-fijo, #e5f0ff);
 
   color: #2878d4;
 
@@ -419,7 +419,7 @@
 
 .icon-green {
 
-  background: #e5f7ed;
+  background: var(--fondo-fijo, #e5f7ed);
 
   color: #159447;
 
@@ -428,16 +428,16 @@
 
 .icon-purple {
 
-  background: #eee7ff;
+  background: var(--fondo-fijo, #eee7ff);
 
-  color: #7c3aed;
+  color: var(--texto-fijo, #7c3aed);
 
 }
 
 
 .icon-yellow {
 
-  background: #fff2d9;
+  background: var(--fondo-fijo, #fff2d9);
 
   color: #d88a00;
 
@@ -446,7 +446,7 @@
 
 .icon-orange {
 
-  background: #fff0df;
+  background: var(--fondo-fijo, #fff0df);
 
   color: #e58a22;
 
@@ -455,7 +455,7 @@
 
 .icon-red {
 
-  background: #ffe7e7;
+  background: var(--fondo-fijo, #ffe7e7);
 
   color: #dc3636;
 

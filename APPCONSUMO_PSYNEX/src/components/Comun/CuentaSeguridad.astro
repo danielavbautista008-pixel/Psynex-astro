@@ -1,0 +1,207 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — components/Comun/CuentaSeguridad.astro
+// Seguridad de la cuenta (paciente, psicólogo y empresa):
+//  - Cambiar contraseña (pide la actual; mínimo 8, con letra y número)
+//  - Desactivar mi cuenta (opcional con la prop `desactivar`): pide la
+//    contraseña y un motivo opcional (Ley 1581 — Habeas Data)
+// Usa los colores del tema (var(--primary)).
+// =====================================================================
+interface Props { desactivar?: boolean }
+const { desactivar = false } = Astro.props;
+---
+
+<div class="cs-bloque">
+  <!-- cambio: estado del correo (verificado o no) -->
+  <div class="cs-fila" id="csCorreo" hidden>
+    <div>
+      <strong>Correo</strong>
+      <small id="csCorreoTexto"></small>
+    </div>
+    <button type="button" class="cs-btn" id="csReenviar" hidden>Reenviar enlace</button>
+  </div>
+  <div class="cs-fila">
+    <div>
+      <strong>Contraseña</strong>
+      <small>Cámbiala cuando quieras. Te pediremos la actual.</small>
+    </div>
+    <button type="button" class="cs-btn" data-cs-abrir="csPassword">Cambiar contraseña</button>
+  </div>
+  {desactivar && (
+    <div class="cs-fila">
+      <div>
+        <strong>Eliminar mi cuenta</strong>
+        <small>Borramos tus datos personales. No se puede deshacer.</small>
+      </div>
+      <button type="button" class="cs-btn peligro" data-cs-abrir="csDesactivar">Eliminar cuenta</button>
+    </div>
+  )}
+</div>
+
+<dialog class="cs-dialogo" id="csPassword" aria-labelledby="csPasswordTitulo">
+  <form id="csFormPassword" novalidate>
+    <h2 id="csPasswordTitulo">Cambiar contraseña</h2>
+    <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" required maxlength="72" /></label>
+    <label>Nueva contraseña<input type="password" name="nueva" autocomplete="new-password" required minlength="8" maxlength="72" /></label>
+    <label>Repite la nueva contraseña<input type="password" name="repetir" autocomplete="new-password" required maxlength="72" /></label>
+    <small class="cs-ayuda">Mínimo 8 caracteres, con al menos una letra y un número.</small>
+    <p class="cs-error" role="alert" hidden></p>
+    <div class="cs-botones">
+      <button type="button" class="cs-btn" data-cs-cerrar>Cancelar</button>
+      <button type="submit" class="cs-btn lleno">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+{desactivar && (
+  <dialog class="cs-dialogo" id="csDesactivar" aria-labelledby="csDesactivarTitulo">
+    <form id="csFormDesactivar" novalidate>
+      <h2 id="csDesactivarTitulo">Eliminar mi cuenta</h2>
+      <p class="cs-texto">
+        Borramos tu nombre, correo, teléfono, foto, diario de ánimo y notificaciones, y no podrás volver a entrar
+        (Ley 1581 de 2012). Por ley, tu historia clínica (citas, notas y resultados) y tus pagos se conservan,
+        pero <b>de forma anónima</b>: nadie podrá saber que eran tuyos. <b>Esto no se puede deshacer.</b>
+      </p>
+      <label>Motivo (opcional)<textarea name="motivo" maxlength="300" rows="2"></textarea></label>
+      <label>Escribe <b>ELIMINAR</b> para confirmar<input name="confirmacion" autocomplete="off" maxlength="10" /></label>
+      <label>Tu contraseña<input type="password" name="password" autocomplete="current-password" required maxlength="72" /></label>
+      <p class="cs-error" role="alert" hidden></p>
+      <div class="cs-botones">
+        <button type="button" class="cs-btn" data-cs-cerrar>Cancelar</button>
+        <button type="submit" class="cs-btn peligro lleno">Eliminar mi cuenta</button>
+      </div>
+    </form>
+  </dialog>
+)}
+
+<style>
+  .cs-bloque { display: grid; gap: 12px; }
+  .cs-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  /* cambio: misma letra y tamaños que las tarjetas del perfil (antes se veía más grande y gruesa) */
+  .cs-bloque { font-family: inherit; }
+  .cs-fila strong { display: block; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text, inherit); }
+  .cs-fila small { display: block; margin-top: 2px; font-family: inherit; font-size: 12px; color: var(--text-muted, #777); }
+  .cs-btn {
+    height: 30px; padding: 0 13px; border-radius: 9px /* cambio: cuadrado como los demás botones del perfil */; cursor: pointer;
+    border: 1px solid var(--primary); background: transparent; color: var(--primary);
+    font-family: inherit; font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  }
+  .cs-btn.lleno { background: var(--primary); color: var(--on-primary, #fff); }
+  .cs-btn.peligro { border-color: #c0504d; color: #c0504d; }
+  .cs-btn.peligro.lleno { background: #c0504d; color: #fff; }
+  .cs-btn:disabled { opacity: .6; cursor: wait; }
+  .cs-dialogo {
+    width: min(92vw, 420px); padding: 22px; border: 0; border-radius: 16px;
+    background: var(--surface, #fff); color: inherit; box-shadow: 0 18px 50px rgb(0 0 0 / 20%);
+  }
+  .cs-dialogo::backdrop { background: rgb(20 30 40 / 45%); }
+  .cs-dialogo h2 { margin: 0 0 14px; font-size: 18px; }
+  .cs-dialogo form { display: grid; gap: 10px; }
+  .cs-dialogo label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  .cs-dialogo input, .cs-dialogo textarea {
+    padding: 9px 11px; border: 1px solid var(--border, #ddd); border-radius: 10px;
+    font: inherit; font-weight: 400; background: transparent; color: inherit;
+  }
+  .cs-texto, .cs-ayuda { margin: 0; font-size: 12.5px; color: var(--text-muted, #777); line-height: 1.5; }
+  .cs-error { margin: 0; font-size: 12.5px; color: #c0504d; }
+  .cs-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+</style>
+
+<script>
+  import { apiEnviar, textoError, API_URL } from "../../lib/api";
+
+  document.querySelectorAll<HTMLButtonElement>("[data-cs-abrir]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const d = document.getElementById(b.dataset.csAbrir ?? "") as HTMLDialogElement | null;
+      d?.querySelector("form")?.reset();
+      const e = d?.querySelector<HTMLElement>(".cs-error");
+      if (e) e.hidden = true;
+      d?.showModal();
+    })
+  );
+  document.querySelectorAll<HTMLButtonElement>("[data-cs-cerrar]").forEach((b) =>
+    b.addEventListener("click", () => b.closest("dialog")?.close())
+  );
+
+  const error = (form: HTMLFormElement, texto: string) => {
+    const e = form.querySelector<HTMLElement>(".cs-error");
+    if (e) { e.textContent = texto; e.hidden = !texto; }
+  };
+  const valor = (form: HTMLFormElement, n: string) =>
+    (form.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? "";
+
+  const fPass = document.getElementById("csFormPassword") as HTMLFormElement | null;
+  fPass?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const actual = valor(fPass, "actual"), nueva = valor(fPass, "nueva");
+    if (!actual) return error(fPass, "Escribe tu contraseña actual.");
+    if (nueva.length < 8 || !/[A-Za-z]/.test(nueva) || !/\d/.test(nueva)) {
+      return error(fPass, "La nueva contraseña debe tener mínimo 8 caracteres, una letra y un número.");
+    }
+    if (nueva !== valor(fPass, "repetir")) return error(fPass, "Las contraseñas nuevas no coinciden.");
+    const btn = fPass.querySelector<HTMLButtonElement>("[type=submit]");
+    if (btn) btn.disabled = true;
+    const r = await apiEnviar("PUT", "/api/cuenta/password", { actual, nueva });
+    if (btn) btn.disabled = false;
+    if (!r.ok) return error(fPass, textoError(r.data, "No se pudo cambiar la contraseña"));
+    fPass.closest("dialog")?.close();
+    alertaSuave("Listo, tu contraseña se cambió.");
+  });
+
+  const fDes = document.getElementById("csFormDesactivar") as HTMLFormElement | null;
+  fDes?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const password = valor(fDes, "password");
+    const confirmacion = valor(fDes, "confirmacion").trim().toUpperCase();
+    if (confirmacion !== "ELIMINAR") return error(fDes, "Escribe la palabra ELIMINAR para confirmar.");
+    if (!password) return error(fDes, "Escribe tu contraseña para confirmar.");
+    const btn = fDes.querySelector<HTMLButtonElement>("[type=submit]");
+    if (btn) btn.disabled = true;
+    const r = await apiEnviar("POST", "/api/cuenta/desactivar", { password, confirmacion, motivo: valor(fDes, "motivo").trim() || undefined });
+    if (btn) btn.disabled = false;
+    if (!r.ok) return error(fDes, textoError(r.data, "No se pudo eliminar la cuenta"));
+    window.location.href = "/Inicio/login";
+  });
+
+  // cambio: estado del correo
+  (async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/cuenta/estado`, { credentials: "include" });
+      if (!res.ok) return;
+      const d = await res.json();
+      const fila = document.getElementById("csCorreo");
+      const t = document.getElementById("csCorreoTexto");
+      const b = document.getElementById("csReenviar") as HTMLButtonElement | null;
+      if (!fila || !t) return;
+      fila.hidden = false;
+      // cambio: ícono de Bootstrap con el color del tema (no emoji)
+      t.textContent = `${d.email} · ${d.emailVerificado ? "verificado" : "sin verificar"} `;
+      if (d.emailVerificado) {
+        const i = document.createElement("i");
+        i.className = "bi bi-patch-check-fill";
+        i.style.color = "var(--primary)";
+        i.setAttribute("aria-hidden", "true");
+        t.append(i);
+      }
+      if (b && !d.emailVerificado) {
+        b.hidden = false;
+        b.addEventListener("click", async () => {
+          b.disabled = true;
+          const r = await apiEnviar("POST", "/api/cuenta/reenviar-verificacion");
+          b.disabled = false;
+          alertaSuave(r.ok ? "Te enviamos el enlace. Revisa tu correo (y la carpeta de spam)." : textoError(r.data, "No se pudo enviar"));
+        });
+      }
+    } catch { /* sin conexión */ }
+  })();
+
+  // Aviso pequeño abajo (sin alert del navegador)
+  function alertaSuave(texto: string) {
+    const d = document.createElement("div");
+    d.textContent = texto;
+    d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:999;padding:12px 18px;border-radius:12px;background:var(--primary);color:var(--on-primary,#fff);font-size:13.5px;box-shadow:0 8px 24px rgb(0 0 0/15%)";
+    document.body.append(d);
+    setTimeout(() => d.remove(), 4000);
+  }
+</script>

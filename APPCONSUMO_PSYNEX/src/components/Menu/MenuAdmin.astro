@@ -26,7 +26,11 @@ const {
     { label: "Publicar planes", href: "/Administrador/publicarplanes", icono: "bi-box-seam" },
     { label: "Pagos de empresas", href: "/Administrador/pagosempresas", icono: "bi-buildings" },
     { label: "Pagos de pacientes", href: "/Administrador/pagospacientes", icono: "bi-wallet2" }, // cambio: nuevo (modo temporal de pagos)
+    { label: "Pagos a psicólogos", href: "/Administrador/pagospsicologos", icono: "bi-cash-stack" }, // cambio: nuevo
     { label: "Reclamos", href: "/Administrador/reclamos", icono: "bi-chat-left-text" }, // cambio: nuevo (reclamos de psicólogos)
+    { label: "Fondo solidario", href: "/Administrador/fondo", icono: "bi-gift" }, // cambio: nuevo (RF-158 a RF-162)
+    { label: "Reseñas", href: "/Administrador/resenas", icono: "bi-star-half" }, // cambio: nuevo (moderar comentarios)
+    { label: "PQRS", href: "/Administrador/pqrs", icono: "bi-inbox" }, // cambio: nuevo (peticiones, quejas, reclamos y sugerencias)
     { label: "Métodos de pago", href: "/Administrador/MetodosdePago", icono: "bi-credit-card" },
     { label: "Blog", href: "/Administrador/blog", icono: "bi-journal-text" },
   ],
@@ -38,6 +42,10 @@ import "./MenuAdmin.css";
 // para que "/admin/" y "/admin" cuenten como la misma ruta.
 const ruta = Astro.url.pathname.replace(/\/$/, "") || "/admin";
 ---
+<!-- cambio: menú delgado (solo íconos). Se aplica antes de pintar para que no "salte". -->
+<script is:inline>
+  try { if (localStorage.getItem("psynex-admin-menu") === "mini") document.documentElement.classList.add("adm-mini"); } catch (e) {}
+</script>
 <aside class="sidebar-vidrio">
   <!-- cambio: logo + campanita de avisos del administrador -->
   <div class="adm-top">
@@ -49,6 +57,10 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/admin";
       <i class="bi bi-bell-fill adm-campana-icono" aria-hidden="true"></i>
       <span class="adm-campana-num" id="admCampanaNum" hidden>0</span>
     </button>
+    <!-- cambio: botón para volver el menú una barra delgada con solo íconos (y al tocarlo otra vez, normal) -->
+    <button type="button" class="adm-colapsar" id="admColapsar" aria-label="Hacer el menú delgado" title="Hacer el menú delgado">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+    </button>
     <!-- cambio: botón de menú (☰) que solo se ve en celular y tableta -->
     <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="Abrir menú" aria-expanded="false">
       <i class="bi bi-list"></i>
@@ -57,13 +69,14 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/admin";
 
   <nav>
     {items.map((item) => (
-      <a href={item.href} class:list={["item", { activo: ruta === item.href }]}>
+      <a href={item.href} class:list={["item", { activo: ruta === item.href }]} title={item.label}>
+        <i class={`bi ${item.icono} item-icono`} aria-hidden="true"></i> <!-- cambio: ícono (solo se ve con el menú delgado) -->
         <span>{item.label}</span>
       </a>
     ))}
   </nav>
 
-  <a href={salirHref} class="salir">
+  <a href={salirHref} class="salir" title={salirLabel}>
     <i class="bi bi-box-arrow-left"></i>
     <span>{salirLabel}</span>
   </a>
@@ -346,6 +359,23 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/admin";
 </style>
 
 <script>
+  // cambio: menú delgado (solo íconos). Un toque lo achica; otro toque lo deja normal.
+  {
+    const html = document.documentElement;
+    const boton = document.getElementById("admColapsar");
+    const pintar = () => {
+      const mini = html.classList.contains("adm-mini");
+      boton?.setAttribute("aria-label", mini ? "Mostrar el menú completo" : "Hacer el menú delgado");
+      boton?.setAttribute("title", mini ? "Mostrar el menú completo" : "Hacer el menú delgado");
+    };
+    pintar();
+    boton?.addEventListener("click", () => {
+      html.classList.toggle("adm-mini");
+      try { localStorage.setItem("psynex-admin-menu", html.classList.contains("adm-mini") ? "mini" : "normal"); } catch { /* sin almacenamiento */ }
+      pintar();
+    });
+  }
+
   // cambio: campanita del administrador.
   //  - Tareas pendientes: GET /api/admin/pendientes (psicólogos y empresas por
   //    verificar, pagos por revisar).
@@ -381,6 +411,7 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/admin";
 
   const destinoDe = (titulo: string) => {
     const t = titulo.toLowerCase();
+    if (t.includes("pqrs")) return "/Administrador/pqrs"; // cambio
     if (t.includes("reclamo")) return "/Administrador/reclamos";
     if (t.includes("comprobante")) return "/Administrador/pagosempresas";
     if (t.includes("pago")) return "/Administrador/pagospacientes";

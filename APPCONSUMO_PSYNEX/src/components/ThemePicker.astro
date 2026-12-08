@@ -10,6 +10,14 @@ const favoritos = [
   { id: "purple", nombre: "Morado", color: "#915fd8" },
 ];
 
+// cambio: si hay sesión, el color y el modo oscuro se guardan en el perfil (RF-033)
+const conSesion = Boolean(Astro.locals.usuario);
+const uidTema = Astro.locals.usuario?.UsuarioId ?? ""; // cambio: tema guardado por usuario
+// cambio: el modo oscuro solo se ofrece (y se aplica) en las vistas del paciente
+// cambio: ahora en las vistas de los 4 roles (Administrador, Paciente, Psicólogos, Empresa)
+// const vistaPaciente = /^\/paciente(\/|$)/i.test(Astro.url.pathname);
+const vistaPaciente = /^\/(paciente|psicologos|administrador|empresa)(\/|$)/i.test(Astro.url.pathname);
+
 const mas = [
   { id: "beige", nombre: "Beige", color: "#9c6e37" },
   { id: "verde-blanco", nombre: "Verde y blanco", color: "#16a34a" },
@@ -28,7 +36,7 @@ const mas = [
   { id: "malva", nombre: "Malva", color: "#91647a" },
 ];
 ---
-<div class="theme-container">
+<div class="theme-container" data-sesion={conSesion ? "1" : "0"} data-uid={uidTema}>
   <button class="toggle" type="button" aria-label="Cambiar colores" aria-expanded="false" data-tema-toggle>
     <i class="bi bi-palette-fill"></i>
   </button>
@@ -51,6 +59,16 @@ const mas = [
         <button class="swatch" type="button" data-tema={t.id} title={t.nombre} aria-label={t.nombre} style={`background:${t.color}`}></button>
       ))}
     </div>
+
+    <!-- cambio: interruptor de MODO OSCURO (RF-034), solo en las vistas del paciente -->
+    {/* cambio: el interruptor sale en las vistas de los 4 roles */}
+    {vistaPaciente && (
+      <label class="modo-oscuro">
+        <span><i class="bi bi-moon-stars"></i> Modo oscuro</span>
+        <input type="checkbox" data-modo-oscuro />
+        <i class="interruptor" aria-hidden="true"></i>
+      </label>
+    )}
   </div>
 </div>
 
@@ -95,11 +113,66 @@ const mas = [
     border: none; background: none; color: var(--primary); cursor: pointer;
   }
   .expandir i { font-size: 0.85rem; transition: transform 0.2s; }
+
+  /* cambio: interruptor de modo oscuro */
+  .modo-oscuro {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--text); cursor: pointer; position: relative;
+  }
+  .modo-oscuro span { display: inline-flex; align-items: center; gap: 6px; }
+  .modo-oscuro input { position: absolute; opacity: 0; pointer-events: none; }
+  .interruptor {
+    width: 36px; height: 20px; border-radius: 999px; background: var(--border);
+    position: relative; transition: background 0.2s; flex: none;
+  }
+  .interruptor::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+    transition: transform 0.2s;
+  }
+  .modo-oscuro input:checked + .interruptor { background: var(--primary); }
+  .modo-oscuro input:checked + .interruptor::after { transform: translateX(16px); }
+  .modo-oscuro input:focus-visible + .interruptor { outline: 2px solid var(--primary); outline-offset: 2px; }
   .expandir[aria-expanded="true"] i { transform: rotate(180deg); }
 </style>
 
 <script>
+  import { API_URL } from "../lib/api";
+
   const raiz = document.documentElement;
+  // cambio: guardar en el perfil si hay sesión (si falla, queda en este navegador)
+  const conSesion = document.querySelector<HTMLElement>(".theme-container")?.dataset.sesion === "1";
+  // cambio: claves por usuario (antes "theme" y "modo" eran de todo el navegador)
+  const uid = document.querySelector<HTMLElement>(".theme-container")?.dataset.uid || "";
+  const claveTema = uid ? `theme:${uid}` : "theme:visitante";
+  const claveModo = `modo:${uid || "visitante"}`;
+  const guardarLocal = (clave: string, valor: string | null) => {
+    try { valor === null ? localStorage.removeItem(clave) : localStorage.setItem(clave, valor); } catch {}
+  };
+  const guardarEnPerfil = (datos: { color?: string; oscuro?: boolean }) => {
+    if (!conSesion) return;
+    fetch(`${API_URL}/api/ajustes/tema`, {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    }).catch(() => {});
+  };
+  const interruptor = document.querySelector<HTMLInputElement>("[data-modo-oscuro]");
+  const ponerModo = (oscuro: boolean) => {
+    // cambio: fuera de las vistas del paciente no hay modo oscuro (ni se cambia lo guardado)
+    if (!interruptor) { delete raiz.dataset.modo; return; } // fuera de las vistas de los roles no hay modo oscuro
+    if (oscuro) raiz.dataset.modo = "oscuro";
+    else delete raiz.dataset.modo;
+    if (interruptor) interruptor.checked = oscuro;
+    guardarLocal(claveModo, oscuro ? "oscuro" : "claro");
+  };
+  if (interruptor) interruptor.checked = raiz.dataset.modo === "oscuro";
+  interruptor?.addEventListener("change", () => {
+    ponerModo(interruptor.checked);
+    guardarEnPerfil({ oscuro: interruptor.checked });
+  });
   const toggle = document.querySelector<HTMLButtonElement>("[data-tema-toggle]");
   const panel = document.querySelector<HTMLElement>("[data-tema-panel]");
   const expandirBtn = document.querySelector<HTMLButtonElement>("[data-tema-expandir]");
@@ -125,8 +198,9 @@ const mas = [
     b.addEventListener("click", () => {
       const tema = b.dataset.tema!;
       raiz.dataset.theme = tema;
-      try { localStorage.setItem("theme", tema); } catch {}
+      guardarLocal(claveTema, tema);
       marcarActivo();
+      guardarEnPerfil({ color: tema });
     })
   );
 
@@ -135,4 +209,25 @@ const mas = [
   });
 
   marcarActivo();
+
+  // cambio: al entrar con sesión se trae lo guardado en el perfil (otro computador o celular)
+  if (conSesion) {
+    fetch(`${API_URL}/api/ajustes/tema`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const tema = d?.tema;
+        if (!tema) return;
+        if (tema.color && document.querySelector(`[data-tema="${tema.color}"]`)) {
+          raiz.dataset.theme = tema.color;
+          guardarLocal(claveTema, tema.color);
+        } else {
+          // cambio: si nunca eligió color, queda el beige por defecto
+          raiz.dataset.theme = "beige";
+          guardarLocal(claveTema, null);
+        }
+        marcarActivo();
+        ponerModo(Boolean(tema.oscuro));
+      })
+      .catch(() => {});
+  }
 </script>

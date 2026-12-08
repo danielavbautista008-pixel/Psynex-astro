@@ -1,6 +1,7 @@
 ---
 import "./Perfilpsicologo.css";
 import ModalSesion from "./ModalSesion.astro";
+import MapaRuta from "../Comun/MapaRuta.astro"; // cambio: ventana con mi ubicación y la ruta al consultorio
 import { fotoIniciales, pesos, urlFotoPsicologo } from "../../lib/api";
 
 // Los datos llegan desde la página /Explorar/[id].astro, que los pide a
@@ -44,11 +45,15 @@ export interface PsicologoPublico {
   calificacion: number | null;
   totalResenas: number;
   precio: number;
+  precioPareja?: number; // cambio: precio por tipo de cita
+  precioFamiliar?: number;
   voluntario: boolean;
   duracionMinutos: number;
   tieneFoto: boolean;
   fotoVersion?: string;
   direccion: string;
+  latitud?: number | null; // cambio: pin del consultorio
+  longitud?: number | null;
   estudios: Estudio[];
   experiencia: Experiencia[];
   resenas: Resena[];
@@ -167,6 +172,7 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
   class="perfil-page"
   id="perfilPsicologo"
   data-psicologo-id={p.id}
+  data-precios={JSON.stringify({ Individual: p.precio, Pareja: p.precioPareja ?? p.precio, Familiar: p.precioFamiliar ?? p.precio })}
   data-rol={rol ?? ""}
 >
 
@@ -249,6 +255,11 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
           <small>Consulta desde</small>
           <strong>{psicologo.precio}</strong>
           <span>por sesión</span>
+          {/* cambio: precios de pareja y familia (solo si son diferentes a la individual) */}
+          {p.precio > 0 && ((p.precioPareja ?? p.precio) !== p.precio || (p.precioFamiliar ?? p.precio) !== p.precio) && (
+            <span class="precios-tipo">Pareja {pesos(p.precioPareja ?? p.precio)} · Familia {pesos(p.precioFamiliar ?? p.precio)}</span>
+          )}
+          {p.voluntario && <small class="gratis-chip" title="Puedes usar aquí tu cita gratis de Psynex"><i class="bi bi-heart-fill icono-gratis" aria-hidden="true"></i> Recibe citas gratis de Psynex</small>}
         </div>
 
         <button class="btn-agendar" id="abrirModal" type="button">
@@ -668,7 +679,27 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
 
         {/* cambio: mapa del consultorio con Google Maps (sin llave).
             Solo se muestra a quien inició sesión; sin sesión se ve solo la dirección. */}
-        {p.direccion && p.modalidades.includes("Presencial") && rol && (
+        {/* cambio: si el psicólogo puso el pin, se muestra el mapa de OpenStreetMap
+            y los botones para abrirlo en Google Maps */}
+        {p.direccion && p.modalidades.includes("Presencial") && rol && p.latitud != null && p.longitud != null && (
+          <div class="consultorio-osm">
+            {/* cambio: al tocar el mapa se abre la ventana con tu ubicación, la del consultorio y la ruta */}
+            <div class="psx-mapa mapa-tocable" id="mapaConsultorioPerfil" data-lat={p.latitud} data-lng={p.longitud}
+              data-ruta data-nombre={psicologo.nombre} data-direccion={p.direccion}
+              role="button" tabindex="0" title="Toca para ver cómo llegar desde tu ubicación"></div>
+            <small class="mapa-pista"><i class="bi bi-hand-index"></i> Toca el mapa para ver la ruta desde tu ubicación</small>
+            <div class="psx-mapa-acciones">
+              <a href={`https://www.google.com/maps/search/?api=1&query=${p.latitud},${p.longitud}`} target="_blank" rel="noopener">
+                <i class="bi bi-google"></i> Abrir en Google Maps
+              </a>
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitud},${p.longitud}`} target="_blank" rel="noopener">
+                <i class="bi bi-sign-turn-right"></i> Cómo llegar
+              </a>
+            </div>
+          </div>
+        )}
+
+        {p.direccion && p.modalidades.includes("Presencial") && rol && (p.latitud == null || p.longitud == null) && (
           <div class="consultorio-mapa">
             <iframe
               src={`https://maps.google.com/maps?q=${encodeURIComponent(/colombia/i.test(p.direccion) ? p.direccion : `${p.direccion}, Colombia`)}&z=15&output=embed`}
@@ -723,6 +754,13 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
           Ver disponibilidad
           <i class="bi bi-arrow-right"></i>
         </button>
+
+        {/* cambio: LISTA DE ESPERA (solo pacientes) */}
+        {rol === "Paciente" && (
+          <button type="button" class="espera-btn" id="listaEspera" hidden>
+            <i class="bi bi-bell" aria-hidden="true"></i> <span>Avisarme si se libera un horario</span>
+          </button>
+        )}
 
       </section>
 
@@ -934,6 +972,30 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
 
     </div>
 
+    <!-- cambio: PASO 5 — CONSENTIMIENTO INFORMADO (Ley 1090 de 2006).
+         Solo aparece si el paciente aún no lo ha aceptado con este psicólogo. -->
+    <div class="modal-paso ci-paso" id="ciPaso" hidden>
+      <div class="paso-titulo">
+        <span>5</span>
+        <div>
+          <strong>Consentimiento informado</strong>
+          <small>Solo te lo pedimos en tu primera cita con este psicólogo</small>
+        </div>
+      </div>
+      <details class="ci-detalle">
+        <summary>Leer el consentimiento</summary>
+        <div class="ci-texto" tabindex="0">
+          <p><strong>1. Qué es la atención.</strong> Voy a recibir atención psicológica con un profesional verificado por Psynex, de forma virtual (videollamada) o presencial, según lo que elija.</p>
+          <p><strong>2. Participación voluntaria.</strong> Acepto de forma libre. Puedo hacer preguntas sobre el proceso, cancelar mis citas y retirar este consentimiento cuando quiera.</p>
+          <p><strong>3. Confidencialidad.</strong> Lo que comparta es confidencial (secreto profesional, Ley 1090 de 2006). Solo se rompe si hay riesgo grave para mi vida o la de otras personas, o si una autoridad lo exige por ley.</p>
+          <p><strong>4. Atención virtual.</strong> En las sesiones por videollamada me conectaré desde un lugar privado. Psynex no graba las sesiones.</p>
+          <p><strong>5. Mis datos.</strong> Mis datos personales y de salud se tratan según la Ley 1581 de 2012. Mi psicólogo puede guardar notas de las sesiones en mi historia clínica.</p>
+          <p><strong>6. No es un servicio de urgencias.</strong> Si estoy en crisis, llamo a la Línea 106, al 123 o a la línea 192 opción 4.</p>
+        </div>
+      </details>
+      <label class="ci-check"><input type="checkbox" id="ciAcepto" /> He leído y acepto el consentimiento informado.</label>
+    </div>
+
     <!-- RESUMEN -->
     <div class="cita-resumen">
 
@@ -954,6 +1016,8 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
           <span class="resumen-punto">•</span>
           <span id="resumenHora">—</span>
         </strong>
+        <!-- cambio: precio según el tipo de cita elegido -->
+        <small class="resumen-precio" id="resumenPrecio"></small>
 
       </div>
 
@@ -970,10 +1034,27 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
 
 
 <ModalSesion />
+{rol && p.latitud != null && p.longitud != null && <MapaRuta />}
+
+
 
 
 <script>
   import { API_URL, apiEnviar, textoError } from "../../lib/api";
+  import { mapaConPin } from "../../lib/mapa"; // cambio: mapa del consultorio (OpenStreetMap)
+
+  // cambio: mapa del consultorio con el pin que puso el psicólogo
+  const cajaMapa = document.getElementById("mapaConsultorioPerfil");
+  if (cajaMapa) {
+    mapaConPin(cajaMapa, Number(cajaMapa.dataset.lat), Number(cajaMapa.dataset.lng), { zoom: 16 })
+      .then(({ mapa }) => {
+        // Es una vista previa: no se arrastra ni se acerca; al tocarla se abre la ventana de la ruta
+        mapa.dragging.disable(); mapa.touchZoom.disable(); mapa.doubleClickZoom.disable(); mapa.boxZoom.disable(); mapa.keyboard.disable();
+        mapa.zoomControl?.remove();
+      })
+      .catch(() => { cajaMapa.textContent = "No se pudo cargar el mapa."; });
+    cajaMapa.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cajaMapa.click(); } });
+  }
 
   interface DiaDisponible {
     fecha: string;
@@ -1089,6 +1170,14 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
     }
     if (resumenFecha) resumenFecha.textContent = dia ? textoFecha(dia) : "—";
     if (resumenHora) resumenHora.textContent = seleccion.hora ? textoHora(seleccion.hora) : "—";
+    // cambio: precio según el tipo de cita (individual, pareja o familiar)
+    const resumenPrecio = document.getElementById("resumenPrecio");
+    if (resumenPrecio) {
+      let precios: Record<string, number> = {};
+      try { precios = JSON.parse(pagina?.dataset.precios ?? "{}"); } catch { /* sin precios */ }
+      const valor = Number(precios[seleccion.formato] ?? 0);
+      resumenPrecio.textContent = valor > 0 ? `Valor de la sesión: $${valor.toLocaleString("es-CO")}` : "";
+    }
   };
 
   // Modalidad
@@ -1257,6 +1346,57 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
      CONTINUAR -> solicitar la cita
   ========================================= */
 
+  // cambio: CONSENTIMIENTO INFORMADO como PASO 5 dentro de la misma ventana.
+  // Al cargar se pregunta si el paciente ya lo aceptó con este psicólogo;
+  // si no, se muestra el paso y hay que marcar la casilla para pedir la cita.
+  const ciPaso = document.getElementById("ciPaso");
+  const ciAcepto = document.getElementById("ciAcepto") as HTMLInputElement | null;
+  const mostrarConsentimiento = () => { if (ciPaso) ciPaso.hidden = false; };
+  fetch(`${API_URL}/api/explorar/psicologos/${psicologoId}/consentimiento`, { credentials: "include" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d && !d.aceptado) mostrarConsentimiento(); })
+    .catch(() => {});
+  const faltaConsentimiento = () => !!ciPaso && !ciPaso.hidden && !ciAcepto?.checked;
+  const avisarConsentimiento = () => {
+    ciPaso?.classList.add("ci-falta");
+    ciPaso?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => ciPaso?.classList.remove("ci-falta"), 2500);
+  };
+  ciAcepto?.addEventListener("change", () => ciPaso?.classList.remove("ci-falta"));
+
+  // cambio: LISTA DE ESPERA — anotarse / salir
+  {
+    const b = document.getElementById("listaEspera") as HTMLButtonElement | null;
+    const pintarEspera = (anotado: boolean) => {
+      if (!b) return;
+      b.hidden = false;
+      b.classList.toggle("activo", anotado);
+      const s = b.querySelector("span");
+      if (s) s.textContent = anotado ? "Te avisaremos si se libera un horario (quitar)" : "Avisarme si se libera un horario";
+    };
+    if (b) {
+      // Solo aparece si el psicólogo tiene la agenda LLENA (sin horas libres en
+      // las próximas 2 semanas), o si el paciente ya está anotado (para poder quitarse).
+      Promise.all([
+        fetch(`${API_URL}/api/explorar/psicologos/${psicologoId}/lista-espera`, { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`${API_URL}/api/explorar/psicologos/${psicologoId}/disponibilidad?dias=14`)
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]).then(([espera, disp]) => {
+        if (!espera) return;
+        const hayHoras = ((disp?.dias ?? []) as { horas?: string[] }[]).some((d) => (d.horas ?? []).length > 0);
+        if (espera.anotado || !hayHoras) pintarEspera(!!espera.anotado);
+      });
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const r = await apiEnviar(b.classList.contains("activo") ? "DELETE" : "POST", `/api/explorar/psicologos/${psicologoId}/lista-espera`);
+        b.disabled = false;
+        if (r.ok) pintarEspera(!!r.data?.anotado);
+        else aviso("No se pudo", textoError(r.data, "Inténtalo de nuevo."));
+      });
+    }
+  }
+
   continuar?.addEventListener("click", async () => {
     if (!puedeElegir()) return;
 
@@ -1286,6 +1426,12 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
       }
     }
 
+    // cambio: primera cita con este psicólogo -> debe marcar el consentimiento
+    if (faltaConsentimiento()) {
+      avisarConsentimiento();
+      return;
+    }
+
     continuar.disabled = true;
 
     const r = await apiEnviar("POST", `/api/explorar/psicologos/${psicologoId}/citas`, {
@@ -1294,11 +1440,20 @@ const periodo = (desde: number | null, hasta: number | null, actual: boolean) =>
       modalidad: seleccion.modalidad,
       formato: seleccion.formato,
       acompanantes: seleccion.formato === "Individual" ? [] : acompanantes,
+      consentimiento: (ciPaso && !ciPaso.hidden && ciAcepto?.checked) || undefined, // cambio: consentimiento informado
     });
 
     continuar.disabled = false;
 
+    // cambio: primera cita con este psicólogo -> pedir el consentimiento informado
+    if (r.status === 428 && r.data?.requiereConsentimiento) {
+      mostrarConsentimiento();
+      avisarConsentimiento();
+      return;
+    }
+
     if (r.ok) {
+      if (ciPaso) ciPaso.hidden = true; // cambio: ya quedó aceptado con este psicólogo
       const dia = dias.find((d) => d.fecha === seleccion.fecha);
       cerrar();
       aviso(

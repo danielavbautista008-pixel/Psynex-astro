@@ -92,7 +92,7 @@
 
     border-radius: 20px;
 
-    background: #eee;
+    background: var(--fondo-fijo, #eee);
   }
 
 

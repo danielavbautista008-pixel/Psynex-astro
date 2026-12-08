@@ -2,14 +2,26 @@
 import MenuAdmin from "../Menu/MenuAdmin.astro";
 import "./MetodosdePago.css";
 
-import { apiGet } from "../../lib/api";
+import { apiGet, pesos } from "../../lib/api";
 
 // ---------------------------------------------------------------
 // Datos reales: GET /api/admin/metodos-pago (solo Admin)
 // ---------------------------------------------------------------
 const cookie = Astro.request.headers.get("cookie");
-const respuesta = await apiGet(cookie, "/api/admin/metodos-pago");
+// cambio: /resumen trae además lo que está activo en Wompi y el dinero recibido por método
+// const respuesta = await apiGet(cookie, "/api/admin/metodos-pago");
+const respuesta = (await apiGet(cookie, "/api/admin/metodos-pago/resumen")) ?? (await apiGet(cookie, "/api/admin/metodos-pago"));
 const errorCarga = !respuesta;
+const wompi = respuesta?.wompi ?? null;
+type Dinero = { citas: number; totalCitas: number; paquetes: number; totalPaquetes: number; ultimo: string } | null;
+const totalDe = (d: Dinero) => (d ? d.totalCitas + d.totalPaquetes : 0);
+const manual: Dinero = respuesta?.manual ?? null;
+const sinIdentificar: Dinero = respuesta?.sinIdentificar ?? null;
+const NOMBRE_WOMPI: Record<string, string> = {
+  CARD: "Tarjeta", PSE: "PSE", NEQUI: "Nequi", DAVIPLATA: "Daviplata", BANCOLOMBIA_TRANSFER: "Transferencia Bancolombia",
+  BANCOLOMBIA_QR: "QR Bancolombia", BANCOLOMBIA_COLLECT: "Corresponsal Bancolombia", BANCOLOMBIA_BNPL: "Compra ahora, paga después",
+  SU_PLUS: "SU+ Pay", PCOL: "Puntos Colombia",
+};
 
 // Ícono según el nombre del método (la base de datos no guarda íconos)
 const iconoDe = (nombre: string) => {
@@ -35,7 +47,14 @@ const metodosIniciales = ((respuesta?.metodos ?? []) as any[]).map((m, i) => ({
   icono: iconoDe(String(m.Nombre)),
   color: (i % 5) + 1,
   activo: Number(m.EstadoActivo) === 1,
+  // cambio: conexión con Wompi y dinero recibido
+  codigo: m.CodigoWompi ? String(m.CodigoWompi) : "",
+  enWompi: wompi?.conectado ? Boolean(m.EnWompi) : null,
+  recibido: totalDe(m.dinero ?? null),
+  pagos: (m.dinero?.citas ?? 0) + (m.dinero?.paquetes ?? 0),
 }));
+const totalRecibido = metodosIniciales.reduce((s, m) => s + m.recibido, 0) + totalDe(manual) + totalDe(sinIdentificar);
+const sinCrear: string[] = (wompi?.sinCrear ?? []).filter((c: string) => NOMBRE_WOMPI[c]);
 
 const activos = metodosIniciales.filter((m) => m.activo).length;
 const inactivos = metodosIniciales.length - activos;
@@ -64,6 +83,33 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
       </button>
     </header>
 
+    <!-- cambio: estado de la conexión con Wompi -->
+    {wompi && (
+      <section class:list={["wompi-panel", wompi.conectado ? "ok" : "error"]} aria-label="Conexión con Wompi">
+        <div class="wompi-estado">
+          <i class={wompi.conectado ? "bi bi-plug-fill" : "bi bi-exclamation-triangle-fill"}></i>
+          <div>
+            <strong>{wompi.conectado ? `Conectado a Wompi (${wompi.entorno === "produccion" ? "producción" : "pruebas"})` : "No se pudo consultar a Wompi"}</strong>
+            <span>
+              {wompi.conectado
+                ? `En tu cuenta de Wompi hay ${wompi.activos.length} métodos activos.${wompi.modo === "manual" ? " Los pagos están en modo manual (revisión del administrador)." : ""}`
+                : "Revisa las llaves de Wompi en el .env y la conexión a internet."}
+            </span>
+          </div>
+        </div>
+        {wompi.conectado && (
+          <div class="wompi-codigos">
+            {wompi.activos.map((c: string) => <span class="wompi-chip">{NOMBRE_WOMPI[c] ?? c}</span>)}
+          </div>
+        )}
+        {sinCrear.length > 0 && (
+          <button type="button" class="btn-sincronizar" id="sincronizarWompi">
+            <i class="bi bi-arrow-repeat"></i> Agregar desde Wompi ({sinCrear.length}): {sinCrear.map((c) => NOMBRE_WOMPI[c]).join(", ")}
+          </button>
+        )}
+      </section>
+    )}
+
     <section class="resumen-metodos" aria-label="Resumen de métodos">
       <article class="resumen-card resumen-activos">
         <div class="resumen-icono">
@@ -86,6 +132,21 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
           <span id="detalleInactivos">de {metodosIniciales.length} en total</span>
         </div>
       </article>
+
+      <!-- cambio: dinero recibido -->
+      <article class="resumen-card resumen-dinero">
+        <div class="resumen-icono">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+        <div>
+          <p>Dinero recibido</p>
+          <strong>{pesos(totalRecibido)}</strong>
+          <span>
+            {totalDe(manual) > 0 ? `${pesos(totalDe(manual))} confirmado a mano` : "Citas y paquetes pagados"}
+            {totalDe(sinIdentificar) > 0 ? ` · ${pesos(totalDe(sinIdentificar))} sin método` : ""}
+          </span>
+        </div>
+      </article>
     </section>
 
     <section class="tabla-contenedor">
@@ -94,7 +155,9 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
           <thead>
             <tr>
               <th>Método de pago</th>
+              <th>Wompi</th>
               <th>Estado</th>
+              <th>Dinero recibido</th>
               <th>Fecha de agregado</th>
               <th>Acciones</th>
             </tr>
@@ -116,9 +179,19 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
                 </td>
 
                 <td>
+                  <span class:list={["wompi-badge", metodo.enWompi === true ? "si" : metodo.enWompi === false ? "no" : "nd"]}>
+                    {metodo.enWompi === true ? "Activo en Wompi" : metodo.enWompi === false ? (metodo.codigo ? "Apagado en Wompi" : "No es de Wompi") : "—"}
+                  </span>
+                </td>
+
+                <td>
                   <span class:list={["estado-badge", metodo.activo ? "activo" : "inactivo"]}>
                     {metodo.activo ? "Activo" : "Inactivo"}
                   </span>
+                </td>
+
+                <td>
+                  <span class="dinero-metodo"><strong>{pesos(metodo.recibido)}</strong><small>{metodo.pagos} {metodo.pagos === 1 ? "pago" : "pagos"}</small></span>
                 </td>
 
                 <td>
@@ -175,7 +248,9 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
         <ul>
           <li>Los métodos no se eliminan: se desactivan para conservar el historial.</li>
           <li>Siempre debe haber al menos un método activo.</li>
-          <li>Los pacientes solo verán los métodos que estén activos.</li>
+          <li>Los pacientes ven en Psynex, antes de pagar, solo los métodos que estén activos aquí.</li>
+          <li><strong>Dentro de la ventana de Wompi</strong> aparecen los métodos activos en tu cuenta de Wompi (columna "Wompi"). Para apagar uno allá, se hace en el panel de comercios de Wompi; Wompi no permite apagarlos desde otra página.</li>
+          <li>"Dinero recibido" suma citas pagadas y paquetes comprados con cada método (no cuenta citas pagadas con paquete, empresa o gratis).</li>
           <li>Cada pago conserva su método para consultar los ingresos desde Finanzas.</li>
         </ul>
       </div>
@@ -251,7 +326,12 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
     icono: string;
     color: number;
     activo: boolean;
+    codigo: string;
+    enWompi: boolean | null;
+    recibido: number;
+    pagos: number;
   };
+  const pesosJs = (v: number) => "$" + Math.round(v).toLocaleString("es-CO");
 
   const lista = document.querySelector<HTMLTableSectionElement>("#listaMetodos")!;
   const modal = document.querySelector<HTMLDivElement>("#modalMetodo")!;
@@ -325,10 +405,16 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
           </div>
         </td>
         <td>
+          <span class="wompi-badge ${m.enWompi === true ? "si" : m.enWompi === false ? "no" : "nd"}">
+            ${m.enWompi === true ? "Activo en Wompi" : m.enWompi === false ? (m.codigo ? "Apagado en Wompi" : "No es de Wompi") : "—"}
+          </span>
+        </td>
+        <td>
           <span class="estado-badge ${m.activo ? "activo" : "inactivo"}">
             ${m.activo ? "Activo" : "Inactivo"}
           </span>
         </td>
+        <td><span class="dinero-metodo"><strong>${pesosJs(m.recibido)}</strong><small>${m.pagos} ${m.pagos === 1 ? "pago" : "pagos"}</small></span></td>
         <td><span class="fecha-metodo">${escapar(m.fecha)}</span></td>
         <td>
           <div class="acciones-metodo">
@@ -392,6 +478,20 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
 
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && !modal.hidden) cerrarModal();
+  });
+
+  // cambio: crear en Psynex los métodos que Wompi tiene activos y faltan aquí
+  const botonSinc = document.querySelector<HTMLButtonElement>("#sincronizarWompi");
+  botonSinc?.addEventListener("click", async () => {
+    botonSinc.disabled = true;
+    const r = await apiEnviar("POST", "/api/admin/metodos-pago/sincronizar", {});
+    if (!r.ok) {
+      botonSinc.disabled = false;
+      mostrarNotificacion(textoError(r.data, "No se pudo sincronizar con Wompi."));
+      return;
+    }
+    mostrarNotificacion(`Se agregaron ${(r.data?.creados ?? []).length} métodos desde Wompi.`);
+    window.setTimeout(() => location.reload(), 900);
   });
 
   // Activar / desactivar y editar
@@ -481,6 +581,10 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
         icono: iconoDe(nombre),
         color: (metodos.length % 5) + 1,
         activo: true,
+        codigo: "",
+        enWompi: null,
+        recibido: 0,
+        pagos: 0,
       });
     }
 

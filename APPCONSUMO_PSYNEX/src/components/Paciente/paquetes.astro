@@ -243,6 +243,7 @@ const destacado = planes.length >= 3 ? Math.floor(planes.length / 2) : planes.le
 <script>
   import { abrirModal, avisar, prepararModales } from "./utilidades";
   import { apiEnviar, textoError } from "../../lib/api";
+  import { abrirPagoWompi } from "../../lib/wompi"; // cambio: pago en ventana emergente
 
   prepararModales();
   let planElegido = "";
@@ -268,6 +269,14 @@ const destacado = planes.length >= 3 ? Math.floor(planes.length / 2) : planes.le
     pagarPlan.disabled = true;
     pagarPlan.textContent = "Enviando…";
     const r = await apiEnviar("POST", `/api/pagos/wompi/plan/${encodeURIComponent(planElegido)}`);
+    // cambio: primero se intenta la ventana emergente de Wompi (sin salir de Psynex)
+    if (r.ok && r.data?.widget && await abrirPagoWompi(r.data.widget)) {
+      const modal = document.getElementById("modalComprar");
+      if (modal) modal.hidden = true;
+      pagarPlan.disabled = false;
+      pagarPlan.textContent = textoBoton;
+      return;
+    }
     if (r.ok && r.data?.url) {
       window.location.href = r.data.url;
       return;

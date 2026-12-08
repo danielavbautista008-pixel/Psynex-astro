@@ -179,6 +179,17 @@
   background: var(--bg);
 }
 
+/* cambio: mapa de OpenStreetMap dentro de la ventana de la cita */
+.cit-mapa[hidden],
+.cit-mapa-caja .psx-mapa[hidden] {
+  display: none;
+}
+
+.cit-mapa-caja .psx-mapa {
+  height: 300px;
+  margin: 10px 0;
+}
+
 .pac-modal-acciones a.pac-btn {
   text-decoration: none;
 }
@@ -220,3 +231,35 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
+/* cambio: pedir otro horario */
+.cam-dias, .cam-horas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cam-dias { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.cam-opcion {
+  padding: 6px 11px; border: 1px solid var(--border, #ddd); border-radius: 999px;
+  background: transparent; color: inherit; font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer;
+}
+.cam-opcion.activa { border-color: var(--primary); background: var(--primary); color: var(--on-primary, #fff); }
+
+/* cambio: cita solidaria */
+.sol-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px dashed var(--primary);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.sol-banner > i { font-size: 24px; color: var(--primary); }
+.sol-banner > div { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.sol-banner span { font-size: 13px; color: var(--text-muted, #666); }
+.sol-modalidad { display: flex; gap: 16px; margin-top: 6px; font-weight: 400; }
+.sol-modalidad input, .sol-check input { accent-color: var(--primary); }
+.sol-ci { margin: 4px 0 8px; padding: 8px 12px; border: 1px solid var(--border, #e5e5e5); border-radius: 12px; font-size: 12.5px; }
+.sol-ci summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+.sol-ci p { margin: 8px 0 0; line-height: 1.55; color: var(--text-muted, #666); }
+.sol-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.sol-banner.activo { border-style: solid; background: color-mix(in srgb, var(--primary) 10%, transparent); }

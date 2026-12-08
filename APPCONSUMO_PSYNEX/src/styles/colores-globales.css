@@ -29,37 +29,69 @@
 
 /* Favoritos: negro, azul, verde, rosado, morado (beige es el tema por defecto) */
 :root,
-[data-theme="beige"]  { --bg: #f8f3ed; --surface: #ffffff; --primary: #9c6e37; --text: #2e221d; }
-[data-theme="mono"]   { --bg: #f4f4f5; --surface: #ffffff; --primary: #2a2a2d; --text: #1c1c1e; }
-[data-theme="blue"]   { --bg: #eef6ff; --surface: #ffffff; --primary: #417ac9; --text: #173b67; }
-[data-theme="green"]  { --bg: #edf8f0; --surface: #ffffff; --primary: #378758; --text: #1f4d34; }
-[data-theme="pink"]   { --bg: #fff0f5; --surface: #ffffff; --primary: #c44e78; --text: #6b2d47; }
-[data-theme="purple"] { --bg: #f3ecff; --surface: #ffffff; --primary: #915fd8; --text: #4d2c73; }
+[data-theme="beige"]  { --bg: #f8f3ed; --surface: #ffffff; --tema-primary: #9c6e37; --text: #2e221d; }
+[data-theme="mono"]   { --bg: #f4f4f5; --surface: #ffffff; --tema-primary: #2a2a2d; --text: #1c1c1e; }
+[data-theme="blue"]   { --bg: #eef6ff; --surface: #ffffff; --tema-primary: #417ac9; --text: #173b67; }
+[data-theme="green"]  { --bg: #edf8f0; --surface: #ffffff; --tema-primary: #378758; --text: #1f4d34; }
+[data-theme="pink"]   { --bg: #fff0f5; --surface: #ffffff; --tema-primary: #c44e78; --text: #6b2d47; }
+[data-theme="purple"] { --bg: #f3ecff; --surface: #ffffff; --tema-primary: #915fd8; --text: #4d2c73; }
 
 /* Nuevos: sobre fondo casi blanco, título en verde o en azul */
-[data-theme="verde-blanco"] { --bg: #fafffb; --surface: #ffffff; --primary: #16a34a; --text: #14532d; }
-[data-theme="azul-blanco"]  { --bg: #fafbff; --surface: #ffffff; --primary: #2563eb; --text: #1e3a72; }
+[data-theme="verde-blanco"] { --bg: #fafffb; --surface: #ffffff; --tema-primary: #16a34a; --text: #14532d; }
+[data-theme="azul-blanco"]  { --bg: #fafbff; --surface: #ffffff; --tema-primary: #2563eb; --text: #1e3a72; }
 
 /* Neutros */
-[data-theme="slate"]    { --bg: #f1f5f9; --surface: #ffffff; --primary: #566375; --text: #1e293b; }
+[data-theme="slate"]    { --bg: #f1f5f9; --surface: #ffffff; --tema-primary: #566375; --text: #1e293b; }
 
 /* Fríos */
-[data-theme="teal"]     { --bg: #ecf7f6; --surface: #ffffff; --primary: #319393; --text: #14494a; }
-[data-theme="indigo"]   { --bg: #eef0fb; --surface: #ffffff; --primary: #625aca; --text: #232c66; }
-[data-theme="sky"]      { --bg: #eaf5fc; --surface: #ffffff; --primary: #1b95d0; --text: #0c3a57; }
-[data-theme="azul-rey"] { --bg: #eaedfa; --surface: #ffffff; --primary: #374ba4; --text: #16204f; }
-[data-theme="petroleo"] { --bg: #eaf1f3; --surface: #ffffff; --primary: #2a5767; --text: #102730; }
+[data-theme="teal"]     { --bg: #ecf7f6; --surface: #ffffff; --tema-primary: #319393; --text: #14494a; }
+[data-theme="indigo"]   { --bg: #eef0fb; --surface: #ffffff; --tema-primary: #625aca; --text: #232c66; }
+[data-theme="sky"]      { --bg: #eaf5fc; --surface: #ffffff; --tema-primary: #1b95d0; --text: #0c3a57; }
+[data-theme="azul-rey"] { --bg: #eaedfa; --surface: #ffffff; --tema-primary: #374ba4; --text: #16204f; }
+[data-theme="petroleo"] { --bg: #eaf1f3; --surface: #ffffff; --tema-primary: #2a5767; --text: #102730; }
 
 /* Cálidos (sin naranja ni coral) */
-[data-theme="burgundy"] { --bg: #faeff1; --surface: #ffffff; --primary: #a1384b; --text: #4a1621; }
-[data-theme="vino"]     { --bg: #f7ecee; --surface: #ffffff; --primary: #74283b; --text: #3a0f1a; }
+[data-theme="burgundy"] { --bg: #faeff1; --surface: #ffffff; --tema-primary: #a1384b; --text: #4a1621; }
+[data-theme="vino"]     { --bg: #f7ecee; --surface: #ffffff; --tema-primary: #74283b; --text: #3a0f1a; }
 
 /* Vibrante y natural */
-[data-theme="fucsia"]   { --bg: #fbeef8; --surface: #ffffff; --primary: #b834a2; --text: #4f1046; }
-[data-theme="olive"]    { --bg: #f3f6ec; --surface: #ffffff; --primary: #719049; --text: #33421e; }
-[data-theme="musgo"]    { --bg: #f0f3ea; --surface: #ffffff; --primary: #496237; --text: #202e16; }
-[data-theme="malva"]    { --bg: #f6eef1; --surface: #ffffff; --primary: #91647a; --text: #452d39; }
+[data-theme="fucsia"]   { --bg: #fbeef8; --surface: #ffffff; --tema-primary: #b834a2; --text: #4f1046; }
+[data-theme="olive"]    { --bg: #f3f6ec; --surface: #ffffff; --tema-primary: #719049; --text: #33421e; }
+[data-theme="musgo"]    { --bg: #f0f3ea; --surface: #ffffff; --tema-primary: #496237; --text: #202e16; }
+[data-theme="malva"]    { --bg: #f6eef1; --surface: #ffffff; --tema-primary: #91647a; --text: #452d39; }
 
+
+/* cambio: el color principal sale del tema (--tema-primary); así el
+   MODO OSCURO puede aclararlo para que se lea bien sobre fondo oscuro */
+:root {
+  --primary: var(--tema-primary);
+}
+
+/* ---------- cambio: MODO OSCURO (RF-034), funciona con cualquier color ---------- */
+html[data-modo="oscuro"] {
+  --bg: #15161a;
+  --surface: #1f2127;
+  --text: #ecebe8;
+  --primary: color-mix(in srgb, var(--tema-primary) 72%, white);
+  --on-primary: #15161a;
+  --success-bg: #12372b;   --success-fg: #8ee0b9;
+  --warning-bg: #3d2e10;   --warning-fg: #f4c873;
+  --danger-bg:  #3f1a1d;   --danger-fg:  #f3a3a8;
+  /* Textos oscuros y fondos claros que estaban escritos fijos en las vistas:
+     en modo claro se ven igual que antes; en oscuro toman los del tema */
+  --texto-fijo: var(--text);
+  --fondo-fijo: var(--surface);
+  /* Bootstrap también usa estos colores para el fondo y el texto */
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--text);
+  --bs-border-color: var(--border);
+  color-scheme: dark;
+}
+
+html[data-modo="oscuro"] body {
+  background: var(--bg);
+  color: var(--text);
+}
 
 /* ---------- 3. Colores derivados (se ajustan solos a cada tema) ---------- */
 :root {

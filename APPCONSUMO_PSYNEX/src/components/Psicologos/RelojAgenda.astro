@@ -1,0 +1,164 @@
+---
+// =====================================================================
+// cambio: COMPONENTE NUEVO (prueba) — reloj análogo para la Agenda.
+// Hora de Colombia, se mueve solo cada segundo. Solo usa los colores del
+// tema (--primary, --surface, --text...), así cambia con el ThemePicker.
+// =====================================================================
+const ZONA = "America/Bogota";
+const ahora = new Date();
+const partes = Object.fromEntries(
+  new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", second: "numeric", hour12: false, timeZone: ZONA })
+    .formatToParts(ahora).map((p) => [p.type, Number(p.value)]),
+);
+const h = (partes.hour ?? 0) % 24, m = partes.minute ?? 0, s = partes.second ?? 0;
+// Ángulos iniciales (así no "salta" al cargar)
+const angHora = (h % 12) * 30 + m * 0.5;
+const angMin = m * 6 + s * 0.1;
+const angSeg = s * 6;
+const horaTexto = ahora.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: ZONA });
+const fechaTexto = (() => {
+  const t = ahora.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: ZONA }).replace(",", "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+})();
+const marcas = Array.from({ length: 12 }, (_, i) => i * 30);
+---
+
+<div class="reloj-agenda" aria-label="Hora actual">
+  <svg class="reloj-cara" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="47" class="reloj-borde" />
+    {marcas.map((a) => (
+      <line x1="50" y1={a % 90 === 0 ? 8 : 9} x2="50" y2={a % 90 === 0 ? 14 : 12}
+        class:list={["reloj-marca", { fuerte: a % 90 === 0 }]} transform={`rotate(${a} 50 50)`} />
+    ))}
+    <line id="relojHora" x1="50" y1="54" x2="50" y2="28" class="reloj-hora" transform={`rotate(${angHora} 50 50)`} />
+    <line id="relojMin" x1="50" y1="56" x2="50" y2="17" class="reloj-min" transform={`rotate(${angMin} 50 50)`} />
+    <line id="relojSeg" x1="50" y1="60" x2="50" y2="13" class="reloj-seg" transform={`rotate(${angSeg} 50 50)`} />
+    <circle cx="50" cy="50" r="3.2" class="reloj-centro" />
+  </svg>
+
+  <div class="reloj-texto">
+    <strong id="relojDigital">{horaTexto}</strong>
+    <small id="relojFecha">{fechaTexto}</small>
+  </div>
+</div>
+
+<script>
+  const ZONA = "America/Bogota";
+  const hora = document.getElementById("relojHora");
+  const min = document.getElementById("relojMin");
+  const seg = document.getElementById("relojSeg");
+  const digital = document.getElementById("relojDigital");
+  const fecha = document.getElementById("relojFecha");
+
+  const formato = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric", minute: "numeric", second: "numeric", hour12: false, timeZone: ZONA,
+  });
+
+  const mover = () => {
+    const ahora = new Date();
+    const p = Object.fromEntries(formato.formatToParts(ahora).map((x) => [x.type, Number(x.value)]));
+    const h = (p.hour ?? 0) % 24, m = p.minute ?? 0, s = p.second ?? 0;
+    hora?.setAttribute("transform", `rotate(${(h % 12) * 30 + m * 0.5} 50 50)`);
+    min?.setAttribute("transform", `rotate(${m * 6 + s * 0.1} 50 50)`);
+    seg?.setAttribute("transform", `rotate(${s * 6} 50 50)`);
+    if (digital) digital.textContent = ahora.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: ZONA });
+    if (fecha) {
+      const t = ahora.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: ZONA }).replace(",", "");
+      fecha.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    }
+  };
+
+  mover();
+  // Arranca justo al cambiar el segundo para que el segundero vaya parejo
+  setTimeout(() => { mover(); setInterval(mover, 1000); }, 1000 - (Date.now() % 1000));
+</script>
+
+<style>
+  /* Tarjeta del mismo tamaño y estilo que las de la Agenda */
+  .reloj-agenda {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding: 20px 28px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: 0 8px 25px rgba(75, 60, 64, 0.025);
+    color: var(--text);
+  }
+
+  .reloj-cara {
+    width: 118px;
+    height: 118px;
+    flex: none;
+  }
+
+  .reloj-borde {
+    fill: color-mix(in srgb, var(--primary) 5%, var(--surface));
+    stroke: color-mix(in srgb, var(--primary) 18%, var(--surface));
+    stroke-width: 1;
+  }
+
+  .reloj-marca {
+    stroke: color-mix(in srgb, var(--text) 30%, transparent);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+
+  .reloj-marca.fuerte {
+    stroke: color-mix(in srgb, var(--text) 60%, transparent);
+    stroke-width: 1.6;
+  }
+
+  .reloj-hora,
+  .reloj-min {
+    stroke: var(--text);
+    stroke-linecap: round;
+  }
+
+  .reloj-hora { stroke-width: 3.2; }
+  .reloj-min { stroke-width: 2; }
+
+  .reloj-seg {
+    stroke: var(--primary);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+
+  .reloj-centro {
+    fill: var(--text);
+    stroke: var(--primary);
+    stroke-width: 1.2;
+  }
+
+  .reloj-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .reloj-texto strong {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 2.1rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .reloj-texto small {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 600px) {
+    .reloj-agenda { padding: 10px 16px 10px 10px; gap: 12px; }
+    .reloj-cara { width: 68px; height: 68px; }
+    .reloj-texto strong { font-size: 1.25rem; }
+  }
+</style>

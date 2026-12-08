@@ -285,3 +285,36 @@ body {
         padding: 20px 16px;
     }
 }
+
+/* cambio: SEGURIDAD y PQRS dentro de las dos columnas (cada columna apila sus
+   tarjetas sin huecos) y con la misma fuente y bordes de las otras tarjetas */
+.perfil-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.seguridad-empresa {
+  padding: 24px 26px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  font-family: var(--bs-body-font-family);
+}
+
+.seguridad-empresa h2 {
+  margin: 0 0 14px;
+  font-family: var(--bs-body-font-family);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* que los textos de adentro no tomen los tamaños generales de "p" de esta página */
+.seguridad-empresa p,
+.seguridad-empresa small,
+.seguridad-empresa span {
+  font-family: var(--bs-body-font-family);
+}

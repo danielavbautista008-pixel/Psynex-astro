@@ -44,6 +44,7 @@ const psicologos = (datos?.psicologos ?? []).map((p) => ({
   resenas: p.totalResenas === 1 ? "1 reseña" : p.totalResenas > 0 ? `${p.totalResenas} reseñas` : "Sin reseñas aún",
   precio: p.voluntario && !p.precio ? "Sin costo" : p.precio > 0 ? pesos(p.precio) : "Por confirmar",
   precioNumero: p.precio,
+  gratis: p.voluntario, // cambio: recibe citas gratis de Psynex (activó las citas voluntarias)
   imagen: p.tieneFoto ? urlFotoPsicologo(p.id, p.fotoVersion) : fotoIniciales(p.nombre),
 }));
 
@@ -508,6 +509,7 @@ const especialidadesFiltro = datos?.especialidades ?? [];
                     <strong>
                       {psicologo.precio}
                     </strong>
+                    {psicologo.gratis && <small class="gratis-chip" title="Puedes usar aquí tu cita gratis de Psynex"><i class="bi bi-heart-fill icono-gratis" aria-hidden="true"></i> Recibe citas gratis</small>}
 
                     <small>
                       / sesión

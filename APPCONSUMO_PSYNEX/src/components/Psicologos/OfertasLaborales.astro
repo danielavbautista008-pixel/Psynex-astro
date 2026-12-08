@@ -35,6 +35,7 @@ const ofertas = ((datosOfertas?.ofertas ?? []) as any[]).map((o) => ({
 }));
 
 const postulaciones = ((datosPostulaciones?.postulaciones ?? []) as any[]).map((p) => ({
+  id: String(p.PostulacionId), // cambio: para poder retirarla
   ofertaId: String(p.OfertaId),
   cargo: String(p.Titulo),
   empresa: String(p.NombreEmpresa ?? ""),
@@ -107,6 +108,12 @@ const fechas = [
     <i class="bi bi-briefcase"></i>
     Mis postulaciones
   </button>
+
+  <!-- cambio: entrevistas que agendan las empresas -->
+  <a href="/Psicologos/Entrevistas" class="btn-empleo" style="text-decoration: none;">
+    <i class="bi bi-camera-video"></i>
+    Mis entrevistas
+  </a>
 </div>
 
 
@@ -599,7 +606,12 @@ const fechas = [
             <h3>{p.cargo}</h3>
             <p>{p.empresa} · {p.estado} · {p.fecha}{p.ofertaCerrada ? " · Oferta cerrada" : ""}</p>
           </div>
-          <a href={`/Psicologos/oferta/${p.ofertaId}`}>Ver oferta</a>
+          <div class="retirar-acciones">
+            <a href={`/Psicologos/oferta/${p.ofertaId}`}>Ver oferta</a>
+            <!-- cambio: retirar la postulación (se toca dos veces para confirmar) -->
+            <button type="button" class="retirar-btn" data-retirar={p.id}>Retirar</button>
+          </div>
+          <p class="retirar-error" hidden></p>
         </article>
       ))}
     </div>
@@ -613,6 +625,7 @@ const fechas = [
 ===================================================== -->
 
 <script>
+  import { API_URL } from "../../lib/api"; // cambio: para retirar postulaciones
 
   const btnFiltros =
     document.querySelector<HTMLButtonElement>(
@@ -1200,6 +1213,46 @@ document
 
     abrirModal(modalFavoritos);
   });
+
+// cambio: retirar una postulación (DELETE /api/psicologo/postulaciones/:id).
+// El primer toque pide confirmar; el segundo la retira.
+document.querySelectorAll<HTMLButtonElement>("[data-retirar]").forEach((boton) => {
+  boton.addEventListener("click", async () => {
+    const item = boton.closest<HTMLElement>(".item-modal");
+    const error = item?.querySelector<HTMLElement>(".retirar-error");
+    if (boton.dataset.confirmar !== "1") {
+      boton.dataset.confirmar = "1";
+      boton.textContent = "¿Seguro? Toca otra vez";
+      setTimeout(() => {
+        if (!boton.disabled) {
+          boton.dataset.confirmar = "";
+          boton.textContent = "Retirar";
+        }
+      }, 4000);
+      return;
+    }
+    boton.disabled = true;
+    boton.textContent = "Retirando…";
+    try {
+      const res = await fetch(`${API_URL}/api/psicologo/postulaciones/${encodeURIComponent(boton.dataset.retirar ?? "")}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+      item?.remove();
+      if (!document.querySelector("#listaPostulaciones .item-modal")) window.location.reload();
+    } catch (e) {
+      boton.disabled = false;
+      boton.dataset.confirmar = "";
+      boton.textContent = "Retirar";
+      if (error) {
+        error.textContent = (e as Error).message || "No se pudo retirar la postulación.";
+        error.hidden = false;
+      }
+    }
+  });
+});
 
 document
   .querySelector("#abrirPostulaciones")

@@ -39,14 +39,22 @@ const iniciales = (n: string) =>
   n.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
 const primerNombre = (n: string) => String(n ?? "").split(" ")[0] || "Participante";
 
-const soyPsicologo = sala?.yo?.rol === "Psicologo";
+// cambio: la sala también se usa para ENTREVISTAS de empresa a psicólogo
+const esEntrevista = sala?.tipo === "entrevista";
+const soyEmpresa = sala?.yo?.rol === "Empresa";
+// En una entrevista no hay notas clínicas; la que la marca como realizada es la empresa
+const soyPsicologo = sala?.yo?.rol === "Psicologo" && !esEntrevista;
+const puedeCompletar = soyPsicologo || (esEntrevista && soyEmpresa);
+// cambio: el entrevistador (empresa) también toma notas, guardadas en la entrevista
+const notasEntrevista = esEntrevista && soyEmpresa;
+const tieneNotas = soyPsicologo || notasEntrevista;
 const otros: { id: string; nombre: string; rol: string; tieneFoto: boolean; principal: boolean }[] = sala?.otros ?? [];
 const esGrupo = otros.length > 1;
 const formato = String(sala?.formato ?? "Individual");
 
 // Título de la barra: "Sesión con Ana" o "Sesión de pareja"
 const tituloSesion = !esGrupo
-  ? `Sesión con ${otros[0]?.nombre ?? ""}`
+  ? `${esEntrevista ? "Entrevista" : "Sesión"} con ${otros[0]?.nombre ?? ""}`
   : formato === "Pareja"
   ? "Sesión de pareja"
   : formato === "Familiar"
@@ -56,17 +64,23 @@ const listaNombres = otros.map((o) => primerNombre(o.nombre)).join(", ");
 const inicio = sala ? hora(sala.fechaHora) : "";
 const fin = sala ? hora(new Date(new Date(sala.fechaHora).getTime() + sala.duracionMinutos * 60000).toISOString()) : "";
 // cambio: el paciente vuelve a su panel (antes iba a la página pública)
-const volverHref = soyPsicologo ? "/Psicologos/Citas" : "/Paciente/Inicio";
+const volverHref = esEntrevista
+  ? (soyEmpresa ? "/Empresa/Entrevistas" : "/Psicologos/Entrevistas")
+  : soyPsicologo ? "/Psicologos/Citas" : "/Paciente/Inicio";
+const textoVolver = esEntrevista ? "Ir a mis entrevistas" : soyPsicologo ? "Ir a mis citas" : "Volver a mi panel";
+const queEs = esEntrevista ? "entrevista" : "cita";
 
 // Mensaje cuando todavía no se puede entrar
 const AVISOS: Record<string, { titulo: string; texto: string }> = {
   temprano: {
     titulo: "La sala aún no está abierta",
-    texto: sala ? `Abre a las ${hora(sala.abre)}, 10 minutos antes de la cita. Esta página se abrirá sola a esa hora.` : "",
+    texto: sala ? `Abre a las ${hora(sala.abre)}, 10 minutos antes de la ${queEs}. Esta página se abrirá sola a esa hora.` : "",
   },
   terminada: { titulo: "Esta sesión ya terminó", texto: "La sala se cierra 30 minutos después de la hora de la cita." },
-  completada: { titulo: "Esta sesión ya terminó", texto: "La cita quedó marcada como realizada." },
-  cancelada: { titulo: "Esta cita fue cancelada", texto: "Si quieres reprogramarla, agenda una nueva cita." },
+  completada: { titulo: "Esta sesión ya terminó", texto: `La ${queEs} quedó marcada como realizada.` },
+  cancelada: esEntrevista
+    ? { titulo: "Esta entrevista fue cancelada", texto: "Si necesitan reprogramarla, la empresa puede agendar una nueva." }
+    : { titulo: "Esta cita fue cancelada", texto: "Si quieres reprogramarla, agenda una nueva cita." },
   pendiente: { titulo: "La cita aún no está confirmada", texto: "Cuando el psicólogo la confirme podrás entrar desde aquí." },
 };
 const aviso = error
@@ -146,7 +160,7 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
         <p class="sala-cuenta">Faltan <strong id="cuentaRegresiva">--:--</strong></p>
       )}
       <a href={volverHref} class="sala-boton secundario">
-        {soyPsicologo ? "Ir a mis citas" : "Volver a mi panel"}
+        {textoVolver}
       </a>
     </section>
   )}
@@ -174,8 +188,8 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
         </div>
 
         <div class="previa-texto">
-          <span class="sala-etiqueta">{esGrupo ? tituloSesion : "Sala de sesión"}</span>
-          <h1>Todo listo para tu sesión</h1>
+          <span class="sala-etiqueta">{esGrupo ? tituloSesion : esEntrevista ? "Sala de entrevista" : "Sala de sesión"}</span>
+          <h1>{esEntrevista ? "Todo listo para tu entrevista" : "Todo listo para tu sesión"}</h1>
           <p>Revisa que te veas y te escuches bien. Cuando quieras, entra a la sala.</p>
 
           <!-- Quién ya entró (se actualiza solo) -->
@@ -183,7 +197,7 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
             {otros.map((o) => (
               <li data-id={o.id}>
                 <span class="punto"></span>
-                <span>{o.nombre}{o.rol === "Psicologo" ? " (psicólogo)" : ""}</span>
+                <span>{o.nombre}{o.rol === "Psicologo" ? " (psicólogo)" : o.rol === "Empresa" ? " (empresa)" : ""}</span>
                 <small>No ha entrado</small>
               </li>
             ))}
@@ -256,8 +270,8 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
             <button type="button" class="control" id="ctrlPantalla" aria-label="Compartir pantalla" title="Compartir pantalla">
               <Fragment set:html={ICONOS.pantalla} />
             </button>
-            {soyPsicologo && (
-              <button type="button" class="control activo" id="ctrlNotas" aria-label="Mostrar u ocultar notas" title="Notas de la sesión">
+            {tieneNotas && (
+              <button type="button" class="control activo" id="ctrlNotas" aria-label="Mostrar u ocultar notas" title={notasEntrevista ? "Notas de la entrevista" : "Notas de la sesión"}>
                 <Fragment set:html={ICONOS.notas} />
               </button>
             )}
@@ -267,18 +281,26 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
           </div>
         </div>
 
-        {soyPsicologo && (
+        {tieneNotas && (
           <aside class="notas" id="panelNotas">
             <div class="notas-cabeza">
-              <strong>Notas de la sesión</strong>
+              <strong>{notasEntrevista ? "Notas de la entrevista" : "Notas de la sesión"}</strong>
               <small>
-                Solo las ves tú. Se guardan en el historial de {esGrupo ? primerNombre(String(sala.pacienteNombre ?? "")) : "el paciente"}.
+                {notasEntrevista
+                  ? "Solo las ve tu empresa, el psicólogo no. Se guardan solas en esta entrevista."
+                  : `Solo las ves tú. Se guardan en el historial de ${esGrupo ? primerNombre(String(sala.pacienteNombre ?? "")) : "el paciente"}.`}
               </small>
             </div>
-            <textarea id="notasTexto" maxlength="5000" placeholder="Escribe aquí lo importante de la sesión…"></textarea>
+            <textarea
+              id="notasTexto"
+              maxlength="5000"
+              placeholder={notasEntrevista
+                ? "Ej: experiencia, cómo maneja los casos, disponibilidad, aspiración salarial…"
+                : "Escribe aquí lo importante de la sesión…"}
+            ></textarea>
             <div class="notas-pie">
-              <small id="notasEstado">Borrador guardado en este navegador</small>
-              <button type="button" class="sala-boton pequeno" id="btnGuardarNota">Guardar en historial</button>
+              <small id="notasEstado">{notasEntrevista ? "Las notas se guardan solas" : "Borrador guardado en este navegador"}</small>
+              <button type="button" class="sala-boton pequeno" id="btnGuardarNota">{notasEntrevista ? "Guardar notas" : "Guardar en historial"}</button>
             </div>
           </aside>
         )}
@@ -292,11 +314,11 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
         <p id="finTexto">Puedes volver a entrar mientras la sala siga abierta (hasta las {hora(sala.cierra)}).</p>
         <div class="fin-botones">
           <button type="button" class="sala-boton" id="btnVolverEntrar">Volver a entrar</button>
-          {soyPsicologo && (
-            <button type="button" class="sala-boton secundario" id="btnCompletar">Marcar la cita como realizada</button>
+          {puedeCompletar && (
+            <button type="button" class="sala-boton secundario" id="btnCompletar">Marcar la {queEs} como realizada</button>
           )}
           <!-- cambio: ahora es un botón visible para volver al panel -->
-          <a href={volverHref} class="sala-boton secundario">{soyPsicologo ? "Ir a mis citas" : "Volver a mi panel"}</a>
+          <a href={volverHref} class="sala-boton secundario">{textoVolver}</a>
         </div>
       </section>
     </>
@@ -339,7 +361,11 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
 
   function iniciarSala() {
     type Miembro = { id: string; nombre: string; rol: string; tieneFoto: boolean; fotoVersion?: string; principal: boolean };
-    const soyPsicologo = sala.yo.rol === "Psicologo";
+    // cambio: en las entrevistas no hay notas del psicólogo
+    const esEntrevista = sala.tipo === "entrevista";
+    const queEs = esEntrevista ? "entrevista" : "cita";
+    const soyPsicologo = sala.yo.rol === "Psicologo" && !esEntrevista;
+    const notasEntrevista = esEntrevista && sala.yo.rol === "Empresa";
     const yoId = String(sala.yo.id);
     const miembros = new Map<string, Miembro>((sala.otros ?? []).map((o: Miembro) => [String(o.id), o]));
     const esGrupo = miembros.size > 1;
@@ -614,7 +640,7 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
       mic.hidden = true;
       mic.innerHTML = ICONOS.micOff;
       const texto = document.createElement("span");
-      texto.textContent = `${primer(m?.nombre ?? "Participante")}${m?.rol === "Psicologo" ? " · Psicólogo" : ""}`;
+      texto.textContent = `${primer(m?.nombre ?? "Participante")}${m?.rol === "Psicologo" ? " · Psicólogo" : m?.rol === "Empresa" ? " · Empresa" : ""}`;
       nombre.append(mic, texto);
 
       const estado = document.createElement("span");
@@ -1064,7 +1090,76 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
     $("ctrlPantalla")?.addEventListener("click", compartirPantalla);
 
 
-    /* ---------------- NOTAS (solo psicólogo) ---------------- */
+    /* ---------------- NOTAS (psicólogo en citas; empresa en entrevistas) ---------------- */
+    if (notasEntrevista) {
+      // cambio: notas del entrevistador. Se guardan solas en la entrevista
+      // (2 segundos después de dejar de escribir) y también como borrador local.
+      const notas = $<HTMLTextAreaElement>("notasTexto")!;
+      const estado = $("notasEstado")!;
+      const clave = `psynex-notas-entrevista-${sala.citaId}`;
+      let borrador: string | null = null;
+      try { borrador = localStorage.getItem(clave); } catch { /* sin almacenamiento */ }
+      notas.value = borrador ?? String(sala.notasEmpresa ?? "");
+
+      let temporizador: ReturnType<typeof setTimeout> | undefined;
+      let ultimoGuardado = notas.value;
+
+      const guardar = async (manual: boolean) => {
+        clearTimeout(temporizador);
+        const texto = notas.value;
+        if (!manual && texto === ultimoGuardado) return;
+        estado.textContent = "Guardando…";
+        try {
+          const res = await fetch(`${API}/api/empresa/entrevistas/${encodeURIComponent(sala.citaId)}/notas`, {
+            method: "PUT",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notas: texto }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+          ultimoGuardado = texto;
+          try { localStorage.removeItem(clave); } catch { /* nada */ }
+          estado.textContent = "Notas guardadas ✓";
+          if (manual) avisar("Notas guardadas en la entrevista");
+        } catch (err) {
+          estado.textContent = "Sin guardar (se guardó un borrador en este navegador)";
+          if (manual) avisar((err as Error).message || "No se pudieron guardar las notas");
+        }
+      };
+
+      notas.addEventListener("input", () => {
+        try { localStorage.setItem(clave, notas.value); } catch { /* nada */ }
+        estado.textContent = "Escribiendo…";
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => guardar(false), 2000);
+      });
+
+      // Si había un borrador sin subir, se sube de una vez
+      if (borrador !== null && borrador !== String(sala.notasEmpresa ?? "")) guardar(false);
+
+      $("ctrlNotas")?.addEventListener("click", () => {
+        const panel = $("panelNotas");
+        if (!panel) return;
+        panel.hidden = !panel.hidden;
+        $("ctrlNotas")?.classList.toggle("activo", !panel.hidden);
+      });
+
+      $("btnGuardarNota")?.addEventListener("click", () => guardar(true));
+      // Al colgar o cerrar la pestaña, lo último escrito se guarda
+      $("ctrlColgar")?.addEventListener("click", () => guardar(false));
+      window.addEventListener("pagehide", () => {
+        if (notas.value === ultimoGuardado) return;
+        fetch(`${API}/api/empresa/entrevistas/${encodeURIComponent(sala.citaId)}/notas`, {
+          method: "PUT",
+          credentials: "include",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notas: notas.value }),
+        }).catch(() => {});
+      });
+    }
+
     if (soyPsicologo) {
       const notas = $<HTMLTextAreaElement>("notasTexto")!;
       const estado = $("notasEstado")!;
@@ -1115,6 +1210,10 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
         }
       });
 
+    }
+
+    /* ---- MARCAR COMO REALIZADA (psicólogo en citas, empresa en entrevistas) ---- */
+    {
       $("btnCompletar")?.addEventListener("click", async () => {
         const boton = $<HTMLButtonElement>("btnCompletar")!;
         boton.disabled = true;
@@ -1124,14 +1223,14 @@ const datosJson = JSON.stringify({ sala, api: API_URL, iconos: ICONOS }).replace
             credentials: "include",
           });
           if (!res.ok) throw new Error();
-          boton.textContent = "Cita marcada como realizada ✓";
+          boton.textContent = `${esEntrevista ? "Entrevista" : "Cita"} marcada como realizada ✓`;
           const fin = $("finTexto");
-          if (fin) fin.textContent = "La cita quedó marcada como realizada.";
+          if (fin) fin.textContent = `La ${queEs} quedó marcada como realizada.`;
           const volver = $("btnVolverEntrar");
           if (volver) volver.hidden = true;
         } catch {
           boton.disabled = false;
-          avisar("No se pudo marcar la cita. Inténtalo de nuevo.");
+          avisar(`No se pudo marcar la ${queEs}. Inténtalo de nuevo.`);
         }
       });
     }

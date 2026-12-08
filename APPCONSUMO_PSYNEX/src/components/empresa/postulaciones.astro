@@ -9,10 +9,11 @@
 // =====================================================================
 import MenuE from "./menuE.astro";
 import VentanasEmpresa from "./VentanasEmpresa.astro";
+import AgendarEntrevista from "./AgendarEntrevista.astro"; // cambio: agendar entrevista a postulantes aceptados
 import "./inicio.css";
 import "./postulaciones.css";
 import { cargarPostulaciones, fechaEmpresa } from "./datosEmpresa";
-import { API_URL, fotoIniciales } from "../../lib/api";
+import { API_URL, fotoIniciales, fechaLarga, hora } from "../../lib/api";
 
 const postulaciones = await cargarPostulaciones(Astro.request.headers.get("cookie"));
 
@@ -33,10 +34,15 @@ const pendientes = postulaciones.filter((p) => /pendiente/i.test(p.estado)).leng
 <div class="landing-container">
   <MenuE />
   <VentanasEmpresa />
+  <AgendarEntrevista />
   <main class="Bienvenida-Em">
-    <header class="dashboard-header">
-      <h1>Postulaciones</h1>
-      <p>Psicólogos que se postularon a tus ofertas laborales.</p>
+    <header class="dashboard-header ent-cabeza">
+      <div>
+        <h1>Postulaciones</h1>
+        <p>Psicólogos que se postularon a tus ofertas laborales.</p>
+      </div>
+      <!-- cambio: acceso a las entrevistas -->
+      <a href="/Empresa/Entrevistas" class="pos-btn borde"><i class="bi bi-camera-video"></i> Mis entrevistas</a>
     </header>
 
     <section class="pos-resumen">
@@ -83,15 +89,37 @@ const pendientes = postulaciones.filter((p) => /pendiente/i.test(p.estado)).leng
               {p.respuestas.especialidad && <span class="pos-oferta">{p.respuestas.especialidad}</span>}
               {p.respuestas.experienciaAnos !== null && <span class="pos-oferta">{p.respuestas.experienciaAnos} años de experiencia</span>}
               <span class="pos-oferta"><i class="bi bi-paperclip"></i> {p.documentos.length} {p.documentos.length === 1 ? "documento" : "documentos"}</span>
+              {/* cambio: opiniones de otras empresas y entrevista programada */}
+              {p.opinionesEmpresas?.total > 0 && (
+                <span class="pos-oferta"><i class="bi bi-star-fill"></i> {p.opinionesEmpresas.promedio} · {p.opinionesEmpresas.total} {p.opinionesEmpresas.total === 1 ? "opinión" : "opiniones"} de empresas</span>
+              )}
+              {p.entrevista && (
+                <span class="pos-oferta"><i class="bi bi-calendar-check"></i> Entrevista {p.entrevista.modalidad.toLowerCase()}: {fechaLarga(p.entrevista.fechaHora)}, {hora(p.entrevista.fechaHora)}</span>
+              )}
             </div>
           </div>
 
           <div class="pos-acciones">
             <button type="button" class="pos-btn" data-ver-postulacion={p.id}>Ver postulación</button>
+            {/* cambio: si la empresa ya lo aceptó (siguiente fase) puede agendar la entrevista */}
+            {p.estado === "Aceptado" && !p.entrevista && (
+              <button type="button" class="pos-btn" data-agendar={p.id} data-nombre={p.psicologo.nombre} data-oferta={p.oferta.titulo}>
+                <i class="bi bi-calendar-plus"></i> Agendar entrevista
+              </button>
+            )}
+            {p.entrevista && (
+              <a href="/Empresa/Entrevistas" class="pos-btn borde"><i class="bi bi-camera-video"></i> Ver entrevista</a>
+            )}
             {p.psicologo.perfilId && (
               <a href={`/Explorar/${p.psicologo.perfilId}?volver=/Empresa/Postulaciones`} class="pos-btn borde">Ver perfil</a>
             )}
-            <a href="/Empresa/Chats" class="pos-btn borde"><i class="bi bi-chat-left-dots"></i> Escribir</a>
+            <!-- cambio: solo el ícono (el nombre sale al pasar el mouse) -->
+            <a href="/Empresa/Chats" class="pos-btn borde pos-icono" aria-label="Escribir" title="Escribir"><i class="bi bi-chat-left-dots"></i></a>
+            <!-- cambio: eliminar la postulación (pide confirmación) -->
+            <button type="button" class="pos-btn borde pos-icono pos-eliminar" aria-label="Eliminar postulación" title="Eliminar postulación"
+              data-eliminar-postulacion={p.id} data-nombre={p.psicologo.nombre} data-oferta={p.oferta.titulo}>
+              <i class="bi bi-trash3"></i>
+            </button>
           </div>
         </article>
       ))}
@@ -100,6 +128,51 @@ const pendientes = postulaciones.filter((p) => /pendiente/i.test(p.estado)).leng
     </section>
   </main>
 </div>
+
+<!-- cambio: confirmar antes de eliminar una postulación -->
+<dialog class="ent-dialogo" id="dlgEliminarPos" aria-labelledby="dlgEliminarPosTitulo">
+  <form id="formEliminarPos" novalidate>
+    <h2 id="dlgEliminarPosTitulo">Eliminar postulación</h2>
+    <p class="ent-sub" id="elimPosSub"></p>
+    <p class="ent-sub">Se borra de tu lista y al psicólogo le llega un aviso. Si solo no te interesa el perfil, también puedes <strong>rechazarla</strong> desde Ofertas.</p>
+    <p class="ent-error" id="elimPosError" hidden></p>
+    <div class="ent-botones">
+      <button type="button" class="ent-btn borde" id="elimPosVolver">Volver</button>
+      <button type="submit" class="ent-btn peligro" id="elimPosOk">Sí, eliminar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { apiEnviar, textoError } from "../../lib/api";
+
+  // cambio: eliminar postulación (DELETE /api/empresa/postulaciones/:id)
+  const dlgElim = document.getElementById("dlgEliminarPos") as HTMLDialogElement | null;
+  const errElim = document.getElementById("elimPosError");
+  let posEliminar = "";
+  document.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-eliminar-postulacion]");
+    if (!b || !dlgElim) return;
+    posEliminar = b.dataset.eliminarPostulacion ?? "";
+    const sub = document.getElementById("elimPosSub");
+    if (sub) sub.textContent = `${b.dataset.nombre ?? ""} · ${b.dataset.oferta ?? ""}`;
+    if (errElim) errElim.hidden = true;
+    dlgElim.showModal();
+  });
+  document.getElementById("elimPosVolver")?.addEventListener("click", () => dlgElim?.close());
+  document.getElementById("formEliminarPos")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ok = document.getElementById("elimPosOk") as HTMLButtonElement;
+    ok.disabled = true;
+    const r = await apiEnviar("DELETE", `/api/empresa/postulaciones/${encodeURIComponent(posEliminar)}`);
+    ok.disabled = false;
+    if (r.ok) return window.location.reload();
+    if (errElim) {
+      errElim.textContent = textoError(r.data, "No se pudo eliminar la postulación.");
+      errElim.hidden = false;
+    }
+  });
+</script>
 
 <script>
   // Filtros: nombre, oferta y estado

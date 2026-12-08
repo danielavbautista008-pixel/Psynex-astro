@@ -468,23 +468,23 @@
 
 /* ---------------------------- Orden de pago --------------------------- */
 
-.bnf-orden { font-size: 12.5px; color: #1f1a17; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+.bnf-orden { font-size: 12.5px; color: var(--texto-fijo, #1f1a17); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
 .bnf-orden-top { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 2px solid var(--primary); }
 .bnf-orden-marca { font-size: 20px; font-weight: 800; letter-spacing: .06em; color: var(--primary); }
-.bnf-orden-top small { display: block; color: #6b625c; }
+.bnf-orden-top small { display: block; color: var(--texto-fijo, #6b625c); }
 .bnf-orden-num { text-align: right; }
 .bnf-orden-num strong { display: block; font-size: 15px; }
-.bnf-orden h4 { margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #6b625c; }
+.bnf-orden h4 { margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-fijo, #6b625c); }
 .bnf-orden p { margin: 0; line-height: 1.55; }
 .bnf-orden table { width: 100%; margin-top: 4px; border-collapse: collapse; }
-.bnf-orden th { padding: 7px 8px; text-align: left; font-size: 11px; background: #f5f1ec; color: #4a413b; }
+.bnf-orden th { padding: 7px 8px; text-align: left; font-size: 11px; background: var(--fondo-fijo, #f5f1ec); color: var(--texto-fijo, #4a413b); }
 .bnf-orden td { padding: 8px; border-bottom: 1px solid #eee5dc; vertical-align: top; }
 .bnf-orden .num { text-align: right; white-space: nowrap; }
 .bnf-orden tfoot td { border: 0; font-size: 14px; font-weight: 700; }
 .bnf-orden-banco { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
-.bnf-orden-banco span { color: #6b625c; }
-.bnf-orden-ref { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f5f1ec; }
-.bnf-orden-legal { margin-top: 16px !important; font-size: 11px; color: #7a716b; }
+.bnf-orden-banco span { color: var(--texto-fijo, #6b625c); }
+.bnf-orden-ref { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--fondo-fijo, #f5f1ec); }
+.bnf-orden-legal { margin-top: 16px !important; font-size: 11px; color: var(--texto-fijo, #7a716b); }
 
 @media print {
   body * { visibility: hidden !important; }

@@ -1,0 +1,272 @@
+---
+// =====================================================================
+// cambio: ARCHIVO NUEVO — components/Comun/MapaRuta.astro
+// Ventana con el mapa (OpenStreetMap) que muestra MI UBICACIÓN y la del
+// CONSULTORIO, la ruta entre las dos, la distancia y el tiempo.
+// En una cita presencial aparece "Iniciar recorrido": sigue tu posición en
+// vivo, muestra tus coordenadas, la siguiente indicación y la dice en voz alta.
+//
+// Se abre con cualquier botón que tenga:
+//   data-ruta data-lat="5.8" data-lng="-73.0" data-nombre="Víctor"
+//   data-direccion="Cra 32 #19-40" data-navegar="1" (solo citas presenciales)
+// =====================================================================
+---
+
+<dialog id="mrVentana" class="mr-ventana" aria-labelledby="mrTitulo">
+  <div class="mr-top">
+    <div>
+      <h3 id="mrTitulo">Cómo llegar al consultorio</h3>
+      <p id="mrDestino" class="mr-sub">—</p>
+    </div>
+    <button type="button" class="mr-cerrar" id="mrCerrar" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <div id="mrMapa" class="mr-mapa"></div>
+
+  <div class="mr-modos" role="group" aria-label="Cómo vas">
+    <button type="button" class="mr-modo activo" data-modo="pie"><i class="bi bi-person-walking"></i> A pie</button>
+    <button type="button" class="mr-modo" data-modo="carro"><i class="bi bi-car-front"></i> En carro</button>
+  </div>
+
+  <div class="mr-datos">
+    <div><small>Tu ubicación</small><strong id="mrYo">Buscando…</strong></div>
+    <div><small>Consultorio</small><strong id="mrConsultorio">—</strong></div>
+    <div><small>Distancia</small><strong id="mrDistancia">—</strong></div>
+    <div><small>Tiempo aprox.</small><strong id="mrTiempo">—</strong></div>
+  </div>
+
+  <p class="mr-indicacion" id="mrIndicacion" hidden><i class="bi bi-signpost-split"></i> <span></span></p>
+  <p class="mr-estado" id="mrEstado" aria-live="polite"></p>
+
+  <div class="mr-acciones">
+    <button type="button" class="mr-btn principal" id="mrIniciar" hidden><i class="bi bi-play-fill"></i> Iniciar recorrido</button>
+    <button type="button" class="mr-btn" id="mrDetener" hidden><i class="bi bi-stop-fill"></i> Detener</button>
+    <label class="mr-voz" id="mrVozCaja" hidden><input type="checkbox" id="mrVoz" checked /> Indicaciones en voz alta</label>
+    <a class="mr-btn" id="mrGoogle" href="#" target="_blank" rel="noopener"><i class="bi bi-google"></i> Abrir en Google Maps</a>
+  </div>
+</dialog>
+
+<style is:global>
+  .mr-ventana { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 18px; border: none;
+    border-radius: 18px; background: var(--surface, #fff); color: var(--text); box-shadow: 0 24px 60px rgba(0,0,0,.25); overflow-y: auto; }
+  .mr-ventana::backdrop { background: rgba(0,0,0,.45); }
+  .mr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .mr-top h3 { margin: 0; font-size: 18px; }
+  .mr-sub { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+  .mr-cerrar { border: 1px solid var(--border); background: transparent; color: var(--text); width: 34px; height: 34px; border-radius: 9px; cursor: pointer; }
+  .mr-mapa { width: 100%; height: min(340px, 45dvh); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; z-index: 0; }
+  .mr-modos { display: flex; gap: 8px; margin: 10px 0 4px; }
+  .mr-modo { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .mr-modo.activo { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+  .mr-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 10px 0; }
+  .mr-datos small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+  .mr-datos strong { font-size: 13.5px; font-variant-numeric: tabular-nums; word-break: break-word; }
+  .mr-indicacion { display: flex; gap: 8px; align-items: center; margin: 6px 0; padding: 10px 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--primary) 12%, transparent); font-weight: 600; font-size: 14.5px; }
+  .mr-indicacion i { color: var(--primary); font-size: 18px; }
+  .mr-estado { margin: 4px 0 8px; font-size: 12.5px; color: var(--text-muted); min-height: 1em; }
+  .mr-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mr-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1px solid var(--primary);
+    background: transparent; color: var(--primary); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .mr-btn.principal, .mr-btn:hover { background: var(--primary); color: var(--on-primary); }
+  .mr-voz { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
+  .psx-yo { background: none; border: none; }
+  .psx-yo span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff;
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, .25); }
+  @media (max-width: 520px) { .mr-ventana { padding: 14px; } .mr-datos { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { cargarLeaflet, calcularRuta, distanciaMetros, textoDistancia, textoDuracion, urlComoLlegar, type Modo, type Ruta } from "../../lib/mapa";
+
+  const ventana = document.getElementById("mrVentana") as HTMLDialogElement | null;
+  const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
+  const poner = (id: string, t: string) => { const el = $(id); if (el) el.textContent = t; };
+  const coord = (p: [number, number]) => `${p[0].toFixed(5)}, ${p[1].toFixed(5)}`;
+
+  let L: any = null, mapa: any = null, pinDestino: any = null, pinYo: any = null, linea: any = null;
+  let destino: [number, number] = [0, 0];
+  let yo: [number, number] | null = null;
+  let modo: Modo = "pie";
+  let vigilando: number | null = null;
+  let ultimaRuta = { punto: null as [number, number] | null, cuando: 0 };
+  let ruta: Ruta | null = null;
+  let ultimaDicha = "";
+  let navegando = false;
+
+  const decir = (t: string) => {
+    if (!navegando || !( $("mrVoz") as HTMLInputElement | null)?.checked || !("speechSynthesis" in window) || t === ultimaDicha) return;
+    ultimaDicha = t;
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = "es-CO";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  };
+
+  async function prepararMapa() {
+    L = L ?? (await cargarLeaflet());
+    if (!mapa) {
+      mapa = L.map($("mrMapa")).setView(destino, 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+      }).addTo(mapa);
+      pinDestino = L.marker(destino, { icon: L.divIcon({ className: "psx-pin", html: '<i class="bi bi-geo-alt-fill"></i>', iconSize: [34, 34], iconAnchor: [17, 32] }) })
+        .addTo(mapa).bindTooltip("Consultorio");
+    } else {
+      pinDestino.setLatLng(destino);
+      mapa.setView(destino, 16);
+    }
+    window.setTimeout(() => mapa.invalidateSize(), 150);
+  }
+
+  function encuadrar() {
+    if (!mapa) return;
+    if (yo) mapa.fitBounds(L.latLngBounds([yo, destino]).pad(0.25));
+    else mapa.setView(destino, 16);
+  }
+
+  function pintarYo() {
+    if (!yo || !L) return;
+    if (!pinYo) pinYo = L.marker(yo, { icon: L.divIcon({ className: "psx-yo", html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(mapa).bindTooltip("Tú");
+    else pinYo.setLatLng(yo);
+    poner("mrYo", coord(yo));
+  }
+
+  // Calcula (o recalcula) la ruta: al abrir, al cambiar de modo, y durante el
+  // recorrido cada 20 s o cuando te mueves más de 40 m.
+  async function rutaSiHaceFalta(forzar = false) {
+    if (!yo) return;
+    const movido = ultimaRuta.punto ? distanciaMetros(ultimaRuta.punto, yo) : Infinity;
+    if (!forzar && movido < 40 && Date.now() - ultimaRuta.cuando < 20000) return;
+    ultimaRuta = { punto: yo, cuando: Date.now() };
+    try {
+      const r = await calcularRuta(yo, destino, modo);
+      if (!r) { poner("mrEstado", "No encontramos una ruta. Usa “Abrir en Google Maps”."); return; }
+      ruta = r;
+      if (linea) linea.remove();
+      linea = L.polyline(r.linea, { color: getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#7b4b63", weight: 5, opacity: .85 }).addTo(mapa);
+      poner("mrDistancia", textoDistancia(r.distancia));
+      poner("mrTiempo", textoDuracion(r.duracion));
+      poner("mrEstado", "");
+      actualizarIndicacion();
+    } catch {
+      poner("mrEstado", "No se pudo calcular la ruta ahora (revisa tu internet).");
+    }
+  }
+
+  // La siguiente indicación: el primer paso que todavía está adelante
+  function actualizarIndicacion() {
+    const caja = $("mrIndicacion");
+    if (!caja || !yo || !ruta) return;
+    const falta = distanciaMetros(yo, destino);
+    if (falta < 30) {
+      caja.hidden = false;
+      caja.querySelector("span")!.textContent = "¡Llegaste al consultorio!";
+      decir("Llegaste al consultorio");
+      detener();
+      return;
+    }
+    const siguiente = ruta.pasos.find((p, i) => i > 0 && distanciaMetros(yo!, [p.lat, p.lng]) > 15) ?? ruta.pasos[ruta.pasos.length - 1];
+    if (!siguiente) return;
+    const metros = distanciaMetros(yo, [siguiente.lat, siguiente.lng]);
+    const texto = `En ${textoDistancia(metros)}, ${siguiente.texto.charAt(0).toLowerCase()}${siguiente.texto.slice(1)}`;
+    caja.hidden = false;
+    caja.querySelector("span")!.textContent = texto;
+    // Se dice en voz alta al acercarse a cada giro (y una vez al empezar)
+    if (metros < 60) decir(siguiente.texto); else if (!ultimaDicha) decir(texto);
+  }
+
+  function ubicarUnaVez() {
+    if (!navigator.geolocation) { poner("mrYo", "No disponible"); poner("mrEstado", "Este navegador no permite usar tu ubicación."); return; }
+    poner("mrYo", "Buscando…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        yo = [pos.coords.latitude, pos.coords.longitude];
+        pintarYo();
+        encuadrar();
+        rutaSiHaceFalta(true);
+      },
+      () => { poner("mrYo", "Sin permiso"); poner("mrEstado", "Activa el permiso de ubicación para ver la ruta desde donde estás."); },
+      { enableHighAccuracy: true, timeout: 12000 },
+    );
+  }
+
+  function iniciar() {
+    if (!navigator.geolocation) return;
+    navegando = true;
+    ultimaDicha = "";
+    $("mrIniciar")!.hidden = true;
+    $("mrDetener")!.hidden = false;
+    poner("mrEstado", "Recorrido en curso. Tu posición se actualiza sola.");
+    decir("Iniciando recorrido al consultorio");
+    vigilando = navigator.geolocation.watchPosition(
+      (pos) => {
+        yo = [pos.coords.latitude, pos.coords.longitude];
+        pintarYo();
+        mapa?.setView(yo, Math.max(mapa.getZoom(), 17));
+        poner("mrEstado", `Recorrido en curso · precisión ±${Math.round(pos.coords.accuracy)} m`);
+        rutaSiHaceFalta();
+        actualizarIndicacion();
+      },
+      () => poner("mrEstado", "Se perdió la señal de ubicación."),
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 },
+    );
+  }
+
+  function detener() {
+    navegando = false;
+    if (vigilando !== null) navigator.geolocation.clearWatch(vigilando);
+    vigilando = null;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    const ini = $("mrIniciar"), det = $("mrDetener");
+    if (det) det.hidden = true;
+    if (ini && ventana?.dataset.navegar === "1") ini.hidden = false;
+  }
+
+  async function abrir(b: HTMLElement) {
+    if (!ventana) return;
+    destino = [Number(b.dataset.lat), Number(b.dataset.lng)];
+    ventana.dataset.navegar = b.dataset.navegar === "1" ? "1" : "";
+    poner("mrDestino", [b.dataset.direccion, b.dataset.nombre ? `con ${b.dataset.nombre}` : ""].filter(Boolean).join(" · "));
+    poner("mrConsultorio", coord(destino));
+    poner("mrDistancia", "—"); poner("mrTiempo", "—"); poner("mrEstado", "");
+    $("mrIndicacion")!.hidden = true;
+    $("mrIniciar")!.hidden = b.dataset.navegar !== "1";
+    $("mrVozCaja")!.hidden = b.dataset.navegar !== "1";
+    $("mrDetener")!.hidden = true;
+    ($("mrGoogle") as HTMLAnchorElement).href = urlComoLlegar(destino[0], destino[1]);
+    ruta = null; ultimaRuta = { punto: null, cuando: 0 };
+    if (linea) { linea.remove(); linea = null; }
+    ventana.showModal();
+    try { await prepararMapa(); } catch { poner("mrEstado", "No se pudo cargar el mapa."); return; }
+    ubicarUnaVez();
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = (e.target as Element | null)?.closest<HTMLElement>("[data-ruta]");
+    if (b) { e.preventDefault(); abrir(b); }
+  });
+  // También se puede abrir desde código (por ejemplo, al tocar el mapa del perfil)
+  window.addEventListener("psynex:abrir-ruta", (e: Event) => abrir((e as CustomEvent).detail as HTMLElement));
+
+  document.querySelectorAll<HTMLButtonElement>(".mr-modo").forEach((m) =>
+    m.addEventListener("click", () => {
+      document.querySelectorAll(".mr-modo").forEach((x) => x.classList.remove("activo"));
+      m.classList.add("activo");
+      modo = (m.dataset.modo as Modo) || "pie";
+      rutaSiHaceFalta(true);
+    })
+  );
+  $("mrIniciar")?.addEventListener("click", iniciar);
+  $("mrDetener")?.addEventListener("click", () => { detener(); poner("mrEstado", "Recorrido detenido."); });
+  $("mrCerrar")?.addEventListener("click", () => ventana?.close());
+  ventana?.addEventListener("close", detener);
+  // Tocar afuera de la ventana (en el fondo oscuro) la cierra
+  ventana?.addEventListener("click", (e) => {
+    if (e.target !== ventana) return;
+    const r = ventana.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) ventana.close();
+  });
+</script>

@@ -1,6 +1,7 @@
 ---
 import "./Citas.css";
 import NavbarPsicologo from "../Menu/NavbarPsicologo.astro";
+import RecortarHistorial from "../Comun/RecortarHistorial.astro"; // cambio: historial de los últimos 30 días + "Ver anteriores"
 import Aceptarcita from "./Aceptarcita.astro";
 import {
   apiGet, fechaLarga, fechaCorta, hora, textoModalidad, edad, fotoIniciales,
@@ -60,7 +61,12 @@ const aTarjeta = (c: any) => ({
   duracion: c.DuracionMinutos,
   modalidad: textoModalidad(c.Modalidad),
   cita: c.Estado === "Completada" ? "Realizada" : c.Estado,
-  pago: c.EstadoPago === "Completado" ? "Pagado" : "Pendiente",
+  // cambio: el paciente pidió otra fecha (solicitud pendiente)
+  cambio: c.SolicitudCambioId
+    ? { id: String(c.SolicitudCambioId), texto: `${fechaLarga(c.CambioPropuesto)} · ${hora(c.CambioPropuesto)}`, motivo: String(c.CambioMotivo ?? "") }
+    : null,
+  // cambio: cita voluntaria (regalada por el psicólogo) -> no se cobra
+  pago: Number(c.EsVoluntaria ?? 0) === 1 ? "Voluntaria" : c.EstadoPago === "Completado" ? "Pagado" : "Pendiente",
   foto: fotoIniciales(c.PacienteNombre ?? "Paciente"),
   // Sala de videollamada: citas virtuales confirmadas, desde 10 min antes
   // hasta 30 min después de terminar
@@ -92,7 +98,7 @@ const citasAnteriores = citas
     c.Estado === "Completada" ||
     (c.Estado === "Confirmada" && new Date(c.FechaHora) < ahora))
   .sort((a, b) => porFecha(b, a))
-  .map((c) => ({ ...aTarjeta(c), fecha: fechaCorta(c.FechaHora) }));
+  .map((c) => ({ ...aTarjeta(c), fecha: fechaCorta(c.FechaHora), fechaRaw: String(c.FechaHora) }));
 ---
 
 <NavbarPsicologo nombre={nombre} />
@@ -193,6 +199,17 @@ const citasAnteriores = citas
               <span>
                 {solicitud.modalidad}
               </span>
+              {/* cambio: el paciente pidió cambiar la fecha */}
+              {solicitud.cambio && (
+                <span class="cambio-pedido">
+                  <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                  Pide moverla al <b>{solicitud.cambio.texto}</b>{solicitud.cambio.motivo ? ` · “${solicitud.cambio.motivo}”` : ""}
+                  <span class="cambio-botones">
+                    <button type="button" class="cambio-btn" data-cambio-id={solicitud.cambio.id} data-aceptar="1">Aceptar</button>
+                    <button type="button" class="cambio-btn borde" data-cambio-id={solicitud.cambio.id} data-aceptar="0">Rechazar</button>
+                  </span>
+                </span>
+              )}
             </div>
 
           </div>
@@ -285,6 +302,17 @@ const citasAnteriores = citas
                 {cita.modalidad}
               </span>
               {cita.lugar && <span class="cita-lugar"><i class="bi bi-geo-alt"></i> {cita.lugar}</span>}
+              {/* cambio: el paciente pidió cambiar la fecha */}
+              {cita.cambio && (
+                <span class="cambio-pedido">
+                  <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                  Pide moverla al <b>{cita.cambio.texto}</b>{cita.cambio.motivo ? ` · “${cita.cambio.motivo}”` : ""}
+                  <span class="cambio-botones">
+                    <button type="button" class="cambio-btn" data-cambio-id={cita.cambio.id} data-aceptar="1">Aceptar</button>
+                    <button type="button" class="cambio-btn borde" data-cambio-id={cita.cambio.id} data-aceptar="0">Rechazar</button>
+                  </span>
+                </span>
+              )}
             </div>
 
           </div>
@@ -309,7 +337,7 @@ const citasAnteriores = citas
             <span
               class:list={[
                 "status",
-                cita.pago === "Pagado"
+                cita.pago === "Pagado" || cita.pago === "Voluntaria"
                   ? "paid"
                   : "pending",
               ]}
@@ -338,6 +366,29 @@ const citasAnteriores = citas
                 {cita.sala.abierta ? "Entrar a la sesión" : `Sala · ${cita.sala.abreA}`}
               </a>
             )}
+
+            {/* cambio: se quitó "Hacer voluntaria": ahora las citas voluntarias las ASIGNA Psynex
+                (el paciente pide una cita solidaria y el admin se la da a un psicólogo con el
+                modo voluntario activo). Se deja comentado:
+            {cita.pago === "Pendiente" && (
+              <button type="button" class="session-link reagendar-btn voluntaria-btn"
+                data-voluntaria={cita.id} title="Regalar esta cita: el paciente no la paga y el fondo solidario te la reconoce">
+                <i class="bi bi-heart" aria-hidden="true"></i> Hacer voluntaria
+              </button>
+            )}
+            */}
+
+            {/* cambio: reagendar la cita a otro horario libre (RF-076) */}
+            <button type="button" class="session-link reagendar-btn"
+              data-reagendar={cita.id} data-nombre={cita.nombre} data-actual={`${cita.fecha} · ${cita.hora}`}>
+              <i class="bi bi-calendar2-week" aria-hidden="true"></i> Reagendar
+            </button>
+
+            {/* cambio: cancelar una cita ya aceptada (con motivo para el paciente) */}
+            <button type="button" class="session-link reagendar-btn cancelar-cita-btn"
+              data-cancelar-cita={cita.id} data-nombre={cita.nombre} data-actual={`${cita.fecha} · ${cita.hora}`}>
+              <i class="bi bi-x-circle" aria-hidden="true"></i> Cancelar
+            </button>
 
             <a
               href="/Psicologos/Pacientes"
@@ -368,11 +419,11 @@ const citasAnteriores = citas
     </div>
 
 
-    <div class="upcoming-list">
+    <div class="upcoming-list" data-historial>
 
       {citasAnteriores.map((cita) => (
 
-        <article class="upcoming-card">
+        <article class="upcoming-card" data-hfecha={cita.fechaRaw}>
 
           <div class="patient-main">
 
@@ -475,8 +526,289 @@ const citasAnteriores = citas
 
 <Aceptarcita direccionPerfil={direccionPerfil} />
 
+<!-- cambio: ventana para REAGENDAR una cita -->
+<dialog class="reag-dialogo" id="dlgReagendar" aria-labelledby="reagTitulo">
+  <form id="formReagendar" novalidate>
+    <h2 id="reagTitulo">Reagendar cita</h2>
+    <p class="reag-sub" id="reagSub"></p>
+
+    <div class="reag-dias" id="reagDias" aria-label="Elige el día"></div>
+    <div class="reag-horas" id="reagHoras" aria-label="Elige la hora"></div>
+    <p class="reag-cargando" id="reagCargando">Cargando tus horarios libres…</p>
+
+    <label class="reag-campo">Motivo para el paciente (opcional)
+      <textarea id="reagMotivo" maxlength="300" placeholder="Ej: Tuve un imprevisto; te propongo este nuevo horario."></textarea>
+    </label>
+
+    <p class="reag-sub">Al paciente le llega una notificación y un correo con la nueva fecha. Si ya pagó, la cita sigue pagada.</p>
+    <p class="reag-error" id="reagError" hidden></p>
+
+    <div class="reag-botones">
+      <button type="button" class="reag-btn borde" id="reagCancelar">Cancelar</button>
+      <button type="submit" class="reag-btn" id="reagGuardar" disabled>Reagendar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- cambio: ventana para CANCELAR una cita ya aceptada -->
+<dialog class="reag-dialogo" id="dlgCancelarCita" aria-labelledby="cancTitulo">
+  <form id="formCancelarCita" novalidate>
+    <h2 id="cancTitulo">Cancelar cita</h2>
+    <p class="reag-sub" id="cancSub"></p>
+
+    <label class="reag-campo">Motivo para el paciente
+      <textarea id="cancMotivo" maxlength="500" required placeholder="Ej: Tengo una calamidad familiar y no podré atenderte ese día."></textarea>
+    </label>
+
+    <p class="reag-sub">Al paciente le llega una notificación y un correo. Si ya pagó, se le devuelve: la sesión vuelve a su paquete o a su empresa, o el administrador le reembolsa el dinero. Si solo necesitas otro horario, mejor usa <b>Reagendar</b>.</p>
+    <p class="reag-error" id="cancError" hidden></p>
+
+    <div class="reag-botones">
+      <button type="button" class="reag-btn borde" id="cancVolver">Volver</button>
+      <button type="submit" class="reag-btn peligro" id="cancConfirmar">Cancelar cita</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- cambio: aviso flotante (citas voluntarias) -->
+<div class="citas-aviso" id="citasAviso" role="status" aria-live="polite" hidden></div>
+
+<RecortarHistorial />
+
 <script>
   import { API_URL } from "../../lib/api";
+
+  // ---- cambio: REAGENDAR (GET horarios libres + PATCH reagendar) ----
+  {
+    const dlg = document.getElementById("dlgReagendar") as HTMLDialogElement | null;
+    const dias = document.getElementById("reagDias");
+    const horas = document.getElementById("reagHoras");
+    const cargando = document.getElementById("reagCargando");
+    const error = document.getElementById("reagError");
+    const guardar = document.getElementById("reagGuardar") as HTMLButtonElement | null;
+    const motivo = document.getElementById("reagMotivo") as HTMLTextAreaElement | null;
+    let citaId = "";
+    let elegidaFecha = "";
+    let elegidaHora = "";
+    let libres: { fecha: string; dia: string; horas: string[] }[] = [];
+
+    const mostrarError = (t: string) => { if (error) { error.textContent = t; error.hidden = !t; } };
+    const fechaCorta = (f: string) =>
+      new Date(`${f}T12:00:00-05:00`).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Bogota" }).replace(/\./g, "");
+    const hora12 = (h: string) =>
+      new Date(`2026-01-01T${h}:00-05:00`).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
+
+    const pintarHoras = () => {
+      if (!horas) return;
+      horas.replaceChildren();
+      const dia = libres.find((d) => d.fecha === elegidaFecha);
+      (dia?.horas ?? []).forEach((h) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "reag-hora" + (h === elegidaHora ? " activa" : "");
+        b.textContent = hora12(h);
+        b.addEventListener("click", () => { elegidaHora = h; if (guardar) guardar.disabled = false; pintarHoras(); });
+        horas.append(b);
+      });
+    };
+
+    const pintarDias = () => {
+      if (!dias) return;
+      dias.replaceChildren();
+      libres.forEach((d) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "reag-dia" + (d.fecha === elegidaFecha ? " activa" : "");
+        b.textContent = fechaCorta(d.fecha);
+        b.addEventListener("click", () => {
+          elegidaFecha = d.fecha; elegidaHora = "";
+          if (guardar) guardar.disabled = true;
+          pintarDias(); pintarHoras();
+        });
+        dias.append(b);
+      });
+    };
+
+    document.querySelectorAll<HTMLButtonElement>("[data-reagendar]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        if (!dlg) return;
+        citaId = b.dataset.reagendar ?? "";
+        elegidaFecha = ""; elegidaHora = ""; libres = [];
+        if (guardar) { guardar.disabled = true; guardar.textContent = "Reagendar"; }
+        if (motivo) motivo.value = "";
+        const sub = document.getElementById("reagSub");
+        if (sub) sub.textContent = `${b.dataset.nombre ?? ""} · ahora: ${b.dataset.actual ?? ""}`;
+        mostrarError("");
+        dias?.replaceChildren(); horas?.replaceChildren();
+        if (cargando) { cargando.hidden = false; cargando.textContent = "Cargando tus horarios libres…"; }
+        dlg.showModal();
+        try {
+          const res = await fetch(`${API_URL}/api/psicologo/citas/${encodeURIComponent(citaId)}/horarios`, { credentials: "include" });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+          libres = data.dias ?? [];
+          if (cargando) {
+            cargando.hidden = libres.length > 0;
+            cargando.textContent = "No tienes horarios libres en los próximos 30 días. Revisa tu Agenda.";
+          }
+          if (libres[0]) elegidaFecha = libres[0].fecha;
+          pintarDias(); pintarHoras();
+        } catch (e) {
+          if (cargando) cargando.hidden = true;
+          mostrarError((e as Error).message || "No se pudieron cargar los horarios.");
+        }
+      })
+    );
+
+    document.getElementById("reagCancelar")?.addEventListener("click", () => dlg?.close());
+
+    document.getElementById("formReagendar")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!guardar) return;
+      if (!elegidaFecha || !elegidaHora) return mostrarError("Elige el día y la hora.");
+      guardar.disabled = true;
+      guardar.textContent = "Reagendando…";
+      try {
+        const res = await fetch(`${API_URL}/api/psicologo/citas/${encodeURIComponent(citaId)}/reagendar`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fecha: elegidaFecha, hora: elegidaHora, motivo: motivo?.value ?? "" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+        window.location.reload();
+      } catch (err) {
+        guardar.disabled = false;
+        guardar.textContent = "Reagendar";
+        mostrarError((err as Error).message || "No se pudo reagendar la cita.");
+      }
+    });
+  }
+
+  // ---- cambio: CANCELAR una cita ya aceptada (PATCH estado -> Cancelada con motivo) ----
+  {
+    const dlg = document.getElementById("dlgCancelarCita") as HTMLDialogElement | null;
+    const motivo = document.getElementById("cancMotivo") as HTMLTextAreaElement | null;
+    const error = document.getElementById("cancError");
+    const boton = document.getElementById("cancConfirmar") as HTMLButtonElement | null;
+    let citaId = "";
+    const mostrarError = (t: string) => { if (error) { error.textContent = t; error.hidden = !t; } };
+
+    document.querySelectorAll<HTMLButtonElement>("[data-cancelar-cita]").forEach((b) =>
+      b.addEventListener("click", () => {
+        citaId = b.dataset.cancelarCita ?? "";
+        const sub = document.getElementById("cancSub");
+        if (sub) sub.textContent = `${b.dataset.nombre ?? ""} · ${b.dataset.actual ?? ""}`;
+        if (motivo) motivo.value = "";
+        if (boton) { boton.disabled = false; boton.textContent = "Cancelar cita"; }
+        mostrarError("");
+        dlg?.showModal();
+        setTimeout(() => motivo?.focus(), 50);
+      })
+    );
+
+    document.getElementById("cancVolver")?.addEventListener("click", () => dlg?.close());
+
+    document.getElementById("formCancelarCita")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!boton) return;
+      const texto = (motivo?.value ?? "").trim();
+      if (texto.length < 5) return mostrarError("Escribe el motivo (mínimo 5 caracteres). Le llega al paciente.");
+      boton.disabled = true;
+      boton.textContent = "Cancelando…";
+      try {
+        const res = await fetch(`${API_URL}/api/psicologo/citas/${encodeURIComponent(citaId)}/estado`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estado: "Cancelada", motivo: texto }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+        window.location.reload();
+      } catch (err) {
+        boton.disabled = false;
+        boton.textContent = "Cancelar cita";
+        mostrarError((err as Error).message || "No se pudo cancelar la cita.");
+      }
+    });
+  }
+
+  // ---- cambio: HACER VOLUNTARIA una cita (POST /api/psicologo/citas/:id/voluntaria) ----
+  {
+    const aviso = document.getElementById("citasAviso");
+    let ocultar: ReturnType<typeof setTimeout> | undefined;
+    const avisar = (t: string, error = false) => {
+      if (!aviso) return;
+      aviso.textContent = t;
+      aviso.classList.toggle("error", error);
+      aviso.hidden = false;
+      clearTimeout(ocultar);
+      ocultar = setTimeout(() => { aviso.hidden = true; }, 5000);
+    };
+
+    document.querySelectorAll<HTMLButtonElement>("[data-voluntaria]").forEach((b) => {
+      const original = b.innerHTML;
+      let armado = false;
+      b.addEventListener("click", async () => {
+        if (!armado) {
+          armado = true;
+          b.textContent = "¿Regalar esta cita?";
+          setTimeout(() => { armado = false; if (!b.disabled) b.innerHTML = original; }, 3000);
+          return;
+        }
+        b.disabled = true;
+        b.textContent = "Guardando…";
+        try {
+          const res = await fetch(`${API_URL}/api/psicologo/citas/${encodeURIComponent(b.dataset.voluntaria ?? "")}/voluntaria`, {
+            method: "POST",
+            credentials: "include",
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+          avisar(`¡Gracias! La cita ahora es voluntaria. Te quedan ${data.quedan ?? 0} este mes.`);
+          setTimeout(() => window.location.reload(), 1500);
+        } catch (err) {
+          b.disabled = false;
+          b.innerHTML = original;
+          armado = false;
+          avisar((err as Error).message || "No se pudo hacer voluntaria la cita.", true);
+        }
+      });
+    });
+  }
+
+  // ---- cambio: responder la solicitud de cambio de fecha del paciente ----
+  document.querySelectorAll<HTMLButtonElement>("[data-cambio-id]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const aceptar = b.dataset.aceptar === "1";
+      const grupo = b.closest(".cambio-botones");
+      grupo?.querySelectorAll("button").forEach((x) => ((x as HTMLButtonElement).disabled = true));
+      b.textContent = aceptar ? "Moviendo…" : "Rechazando…";
+      try {
+        const res = await fetch(`${API_URL}/api/psicologo/solicitudes-cambio/${encodeURIComponent(b.dataset.cambioId ?? "")}`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ aceptar }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(Array.isArray(data.error) ? data.error.join(". ") : data.error);
+        window.location.reload();
+      } catch (err) {
+        grupo?.querySelectorAll("button").forEach((x) => ((x as HTMLButtonElement).disabled = false));
+        b.textContent = aceptar ? "Aceptar" : "Rechazar";
+        const aviso = document.getElementById("citasAviso");
+        if (aviso) {
+          aviso.textContent = (err as Error).message || "No se pudo responder la solicitud.";
+          aviso.classList.add("error");
+          aviso.hidden = false;
+          setTimeout(() => (aviso.hidden = true), 5000);
+        }
+      }
+    })
+  );
 
   // ---- Aceptar: abre el modal con los datos de esa cita ----
   document.querySelectorAll<HTMLButtonElement>(".abrir-aceptar-cita")

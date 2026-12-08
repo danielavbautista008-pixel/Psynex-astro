@@ -1,6 +1,7 @@
 ---
 import "./Agenda.css";
 import BotonChat from "../Menu/BotonChat.astro";
+import RelojAgenda from "./RelojAgenda.astro"; // cambio (prueba): reloj análogo en el encabezado
 import { API_URL, apiGet, fotoIniciales } from "../../lib/api";
 
 // Datos reales:
@@ -13,10 +14,20 @@ const nombre = Astro.locals.usuario?.NombreCompleto ?? "Psicólogo";
 const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }); // AAAA-MM-DD
 const mesActual = hoy.slice(0, 7);
 
-const [datosConfig, datosCitas] = await Promise.all([
+// cambio: también se trae el perfil para los precios y la dirección (antes estaban en Mi perfil)
+const [datosConfig, datosCitas, datosPerfil] = await Promise.all([
   apiGet(cookie, "/api/psicologo/agenda/configuracion"),
   apiGet(cookie, `/api/psicologo/agenda?mes=${mesActual}`),
+  apiGet(cookie, "/api/psicologo/perfil"),
 ]);
+const perfilPs: any = datosPerfil?.perfil ?? {};
+const precioIndividual = Number(perfilPs.PrecioPorHora ?? 0);
+const precioPareja = Number(perfilPs.PrecioPareja ?? 0);
+const precioFamiliar = Number(perfilPs.PrecioFamiliar ?? 0);
+const direccionConsultorio = perfilPs.Direccion ?? "";
+// cambio: pin del consultorio en el mapa (vacío si todavía no lo ha puesto)
+const latConsultorio = perfilPs.Latitud == null ? "" : String(perfilPs.Latitud);
+const lngConsultorio = perfilPs.Longitud == null ? "" : String(perfilPs.Longitud);
 
 const config = datosConfig?.configuracion ?? {};
 
@@ -32,6 +43,10 @@ const tiposConsulta = [
 const tiposMarcados: string[] = config.configurada
   ? (config.tiposConsulta ?? [])
   : ["Terapia individual", "Terapia de pareja", "Seguimiento psicológico"];
+
+// cambio: "Otra" -> tipo de consulta que escribe el psicólogo.
+// Es cualquier tipo guardado que no esté en la lista fija.
+const otraGuardada = tiposMarcados.filter((t) => !tiposConsulta.includes(t)).join(" / ");
 
 const diasSemana = [
   { letra: "L", dia: "Lunes" },
@@ -106,6 +121,9 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
     ========================================== -->
 
     <div class="agenda-left">
+
+      <!-- cambio (prueba): reloj arriba; calendario y citas bajan -->
+      <RelojAgenda />
 
       <section class="agenda-card calendar-card">
 
@@ -413,6 +431,66 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
       </section>
 
 
+      <!-- cambio: PRECIOS Y CONSULTORIO (se movió aquí desde Mi perfil) -->
+
+      <section class="agenda-card">
+
+        <div class="card-heading">
+          <span class="section-kicker">PRECIOS</span>
+          <h2>Precio por sesión</h2>
+        </div>
+
+        <div class="time-grid">
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="precioIndividual">Individual (COP)</label>
+            <div class="input-wrap">
+              <input id="precioIndividual" type="number" min="0" step="1000" placeholder="90000" value={precioIndividual || ""} />
+            </div>
+          </div>
+          <div class="field">
+            <label for="precioPareja">Pareja (COP)</label>
+            <div class="input-wrap">
+              <input id="precioPareja" type="number" min="0" step="1000" placeholder="Igual a la individual" value={precioPareja || ""} />
+            </div>
+          </div>
+          <div class="field">
+            <label for="precioFamiliar">Familiar (COP)</label>
+            <div class="input-wrap">
+              <input id="precioFamiliar" type="number" min="0" step="1000" placeholder="Igual a la individual" value={precioFamiliar || ""} />
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 14px;">
+          <label for="direccionConsultorio">Dirección del consultorio (para citas presenciales)</label>
+          <div class="input-wrap">
+            <input id="direccionConsultorio" type="text" maxlength="300" placeholder="Ej: Calle 10 # 5-20, consultorio 301" value={direccionConsultorio} />
+          </div>
+        </div>
+
+        <!-- cambio: ubicación del consultorio en el mapa (OpenStreetMap) -->
+        <div class="field" style="margin-top: 14px;">
+          <label>Ubicación en el mapa</label>
+          <p class="agenda-mapa-ayuda">
+            Toca <strong>Buscar dirección</strong> y luego arrastra el pin (o toca el mapa) hasta la puerta de tu consultorio.
+            Esta ubicación la verán tus pacientes en tu perfil y en sus citas presenciales.
+          </p>
+          <div id="mapaConsultorio" class="psx-mapa" data-lat={latConsultorio} data-lng={lngConsultorio}></div>
+          <input type="hidden" id="latConsultorio" value={latConsultorio} />
+          <input type="hidden" id="lngConsultorio" value={lngConsultorio} />
+          <div class="psx-mapa-acciones">
+            <button type="button" id="buscarEnMapa"><i class="bi bi-search"></i> Buscar dirección</button>
+            <button type="button" id="miUbicacion"><i class="bi bi-crosshair"></i> Estoy en el consultorio</button>
+            <button type="button" id="quitarUbicacion"><i class="bi bi-x-circle"></i> Quitar ubicación</button>
+          </div>
+          <p class="agenda-mapa-estado" id="estadoMapa" aria-live="polite">
+            {latConsultorio ? "Ubicación guardada. Si la mueves, recuerda darle Guardar." : "Todavía no has puesto tu consultorio en el mapa."}
+          </p>
+        </div>
+
+      </section>
+
+
       <!-- TIPOS DE CONSULTA -->
 
       <section class="agenda-card">
@@ -455,6 +533,24 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
               </label>
             ))
           }
+
+          <!-- cambio: "Otra" con su propio texto -->
+          <label class="consultation-option">
+            <input type="checkbox" id="tipoOtra" checked={otraGuardada !== ""} />
+            <span class="custom-check"></span>
+            <span class="consultation-text">Otra</span>
+          </label>
+
+          <div class="input-wrap tipo-otra-campo" id="tipoOtraCampo" hidden={otraGuardada === ""}>
+            <input
+              type="text"
+              id="tipoOtraTexto"
+              maxlength="60"
+              value={otraGuardada}
+              placeholder="Escribe cuál (ej: Psicología infantil)"
+              aria-label="Otro tipo de consulta"
+            />
+          </div>
 
         </div>
 
@@ -1164,6 +1260,15 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
     saveMessage.style.color = error ? "#c0392b" : "";
   }
 
+  // cambio: mostrar el campo de "Otra" solo cuando está marcada
+  const tipoOtra = document.querySelector("#tipoOtra");
+  const tipoOtraCampo = document.querySelector("#tipoOtraCampo");
+  tipoOtra?.addEventListener("change", function() {
+    if (!tipoOtraCampo) return;
+    tipoOtraCampo.hidden = !tipoOtra.checked;
+    if (tipoOtra.checked) document.querySelector("#tipoOtraTexto")?.focus();
+  });
+
   if (saveButton) {
     saveButton.addEventListener("click", async function() {
       const marcados = function(selector, atributo) {
@@ -1183,6 +1288,18 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
         cancelacionHoras: Number(document.querySelector("#cancelacion").value),
       };
 
+      // cambio: "Otra" se guarda con el texto que escribió el psicólogo
+      // (sin comas, porque la base guarda los tipos separados por comas)
+      if (document.querySelector("#tipoOtra")?.checked) {
+        const otra = document.querySelector("#tipoOtraTexto").value.replace(/,/g, " -").replace(/\s+/g, " ").trim();
+        if (otra.length < 2) {
+          mensaje("Escribe cuál es el otro tipo de consulta (o desmarca \"Otra\").", true);
+          document.querySelector("#tipoOtraTexto").focus();
+          return;
+        }
+        datos.tiposConsulta.push(otra);
+      }
+
       saveButton.disabled = true;
       mensaje("Guardando...");
 
@@ -1201,7 +1318,31 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
         if (!res.ok) {
           mensaje(Array.isArray(data.error) ? data.error.join(". ") : (data.error || "No se pudo guardar."), true);
         } else {
-          mensaje("Cambios guardados. Se aplican a las nuevas reservas.");
+          // cambio: los precios y la dirección se guardan en el perfil
+          const numero = function(id) {
+            const v = document.getElementById(id).value.trim();
+            return v === "" ? null : Number(v);
+          };
+          const resPerfil = await fetch(API_URL + "/api/psicologo/perfil", {
+            method: "PATCH",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              precioPorHora: numero("precioIndividual") ?? 0,
+              precioPareja: numero("precioPareja"),
+              precioFamiliar: numero("precioFamiliar"),
+              direccion: document.getElementById("direccionConsultorio").value.trim(),
+              // cambio: pin del consultorio (null = sin ubicación)
+              latitud: numero("latConsultorio"),
+              longitud: numero("lngConsultorio"),
+            }),
+          });
+          const dataPerfil = await resPerfil.json().catch(function() { return {}; });
+          if (!resPerfil.ok) {
+            mensaje(Array.isArray(dataPerfil.error) ? dataPerfil.error.join(". ") : (dataPerfil.error || "La agenda se guardó, pero no los precios."), true);
+          } else {
+            mensaje("Cambios guardados. Se aplican a las nuevas reservas.");
+          }
         }
       } catch (e) {
         mensaje("No se pudo conectar con el servidor.", true);
@@ -1211,3 +1352,70 @@ const citasJSON = JSON.stringify(((datosCitas?.citas ?? []) as any[]).map(aCita)
     });
   }
 </script>
+
+<!-- cambio: mapa del consultorio (OpenStreetMap). El pin queda en los campos
+     ocultos latConsultorio/lngConsultorio y se guarda con el botón Guardar. -->
+<script>
+  import { mapaConPin, buscarDireccion, CENTRO_SOGAMOSO } from "../../lib/mapa";
+
+  const caja = document.getElementById("mapaConsultorio") as HTMLElement | null;
+  const latInput = document.getElementById("latConsultorio") as HTMLInputElement | null;
+  const lngInput = document.getElementById("lngConsultorio") as HTMLInputElement | null;
+  const estado = document.getElementById("estadoMapa");
+  const avisar = (t: string) => { if (estado) estado.textContent = t; };
+
+  const fijar = (lat: number, lng: number) => {
+    if (latInput) latInput.value = lat.toFixed(6);
+    if (lngInput) lngInput.value = lng.toFixed(6);
+    avisar("Pin ubicado. Dale Guardar para que tus pacientes lo vean.");
+  };
+
+  if (caja && latInput && lngInput) {
+    const tiene = caja.dataset.lat !== "" && caja.dataset.lng !== "";
+    const lat = tiene ? Number(caja.dataset.lat) : CENTRO_SOGAMOSO[0];
+    const lng = tiene ? Number(caja.dataset.lng) : CENTRO_SOGAMOSO[1];
+
+    mapaConPin(caja, lat, lng, { arrastrable: true, zoom: tiene ? 17 : 14, alMover: fijar })
+      .then(({ mapa, pin }) => {
+        const mover = (la: number, ln: number, zoom = 17) => { pin.setLatLng([la, ln]); mapa.setView([la, ln], zoom); fijar(la, ln); };
+
+        document.getElementById("buscarEnMapa")?.addEventListener("click", async () => {
+          const texto = (document.getElementById("direccionConsultorio") as HTMLInputElement | null)?.value.trim() ?? "";
+          if (!texto) return avisar("Escribe primero la dirección del consultorio.");
+          avisar("Buscando…");
+          try {
+            const r = await buscarDireccion(texto);
+            if (!r) return avisar("No encontramos esa dirección. Acerca el mapa y arrastra el pin a mano.");
+            mover(r.lat, r.lng);
+            avisar("Revisa que el pin quede en tu consultorio; si no, arrástralo. Luego dale Guardar.");
+          } catch {
+            avisar("No se pudo buscar ahora. Arrastra el pin a mano.");
+          }
+        });
+
+        document.getElementById("miUbicacion")?.addEventListener("click", () => {
+          if (!navigator.geolocation) return avisar("Este navegador no permite usar tu ubicación.");
+          avisar("Obteniendo tu ubicación…");
+          navigator.geolocation.getCurrentPosition(
+            (pos) => mover(pos.coords.latitude, pos.coords.longitude),
+            () => avisar("No se pudo obtener tu ubicación. Revisa el permiso del navegador."),
+            { enableHighAccuracy: true, timeout: 10000 },
+          );
+        });
+
+        document.getElementById("quitarUbicacion")?.addEventListener("click", () => {
+          latInput.value = "";
+          lngInput.value = "";
+          mapa.setView(CENTRO_SOGAMOSO, 14);
+          pin.setLatLng(CENTRO_SOGAMOSO);
+          avisar("Ubicación quitada. Dale Guardar para confirmar.");
+        });
+      })
+      .catch(() => avisar("No se pudo cargar el mapa. Revisa tu conexión a internet."));
+  }
+</script>
+
+<style>
+  .agenda-mapa-ayuda { margin: 2px 0 8px; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+  .agenda-mapa-estado { margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
+</style>

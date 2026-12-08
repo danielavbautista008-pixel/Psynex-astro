@@ -6,6 +6,7 @@
 // =====================================================================
 import { API_URL } from "../../lib/api";
 import { menuPaciente } from "./menu";
+// import BotonCrisis from "../Comun/BotonCrisis.astro"; // cambio: ahora solo va en Mis citas y Registro diario
 import "./paciente.css";
 
 const nombre = Astro.locals.usuario?.NombreCompleto ?? "Paciente";
@@ -14,11 +15,24 @@ const inicial = nombre.trim().charAt(0).toUpperCase() || "P";
 const ruta = Astro.url.pathname.toLowerCase();
 ---
 
+<!-- <BotonCrisis />  cambio: ahora solo va en Mis citas y Registro diario -->
+
+<!-- cambio: menú delgado (solo íconos). Se aplica antes de pintar para que no "salte". -->
+<script is:inline>
+  try { if (localStorage.getItem("psynex-paciente-menu") === "mini") document.documentElement.classList.add("pv-mini"); } catch (e) {}
+</script>
+
 <aside class="pv-barra" id="pvBarra" data-api={API_URL}>
-  <a href="/Paciente/Inicio" class="pv-marca">
-    <img src="/Imagenes/logo.png" alt="PSYNEX" />
-    <span>PSYNEX</span>
-  </a>
+  <div class="pv-arriba">
+    <a href="/Paciente/Inicio" class="pv-marca">
+      <img src="/Imagenes/logo.png" alt="PSYNEX" />
+      <span>PSYNEX</span>
+    </a>
+    <!-- cambio: un toque = barra delgada con íconos; otro toque = menú normal -->
+    <button type="button" class="pv-colapsar" id="pvColapsar" aria-label="Hacer el menú delgado" title="Hacer el menú delgado">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+    </button>
+  </div>
 
   <div class="pv-usuario">
     <!-- cambio: foto real del paciente (si no tiene, queda la inicial) -->
@@ -35,17 +49,20 @@ const ruta = Astro.url.pathname.toLowerCase();
   <nav class="pv-nav">
     <span class="pv-seccion">Mi espacio</span>
     {menuPaciente.map((item) => (
-      <a href={item.href} class:list={["pv-link", { activo: ruta === item.href.toLowerCase() }]}>{item.label}</a>
+      <a href={item.href} class:list={["pv-link", { activo: ruta === item.href.toLowerCase() }]} title={item.label}>
+        <i class={`bi ${item.icono} pv-icono`} aria-hidden="true"></i><span>{item.label}</span>
+      </a>
     ))}
 
     <span class="pv-seccion">Mi perfil</span>
-    <a href="#datos" class="pv-link activo">Datos personales</a>
-    <a href="#beneficio" class="pv-link">Beneficio de mi empresa</a>
-    <a href="#privacidad" class="pv-link">Privacidad</a>
-    <a href="#seguridad" class="pv-link">Seguridad</a>
+    <a href="#datos" class="pv-link activo" title="Datos personales"><i class="bi bi-person pv-icono" aria-hidden="true"></i><span>Datos personales</span></a>
+    <a href="#beneficio" class="pv-link" title="Beneficio de mi empresa"><i class="bi bi-building pv-icono" aria-hidden="true"></i><span>Beneficio de mi empresa</span></a>
+    <a href="#privacidad" class="pv-link" title="Privacidad"><i class="bi bi-shield-lock pv-icono" aria-hidden="true"></i><span>Privacidad</span></a>
+    <a href="#seguridad" class="pv-link" title="Seguridad"><i class="bi bi-key pv-icono" aria-hidden="true"></i><span>Seguridad</span></a>
+    <a href="#pqrs" class="pv-link" title="PQRS"><i class="bi bi-inbox pv-icono" aria-hidden="true"></i><span>PQRS</span></a> <!-- cambio -->
   </nav>
 
-  <button type="button" class="pv-salir" id="pvSalir">Cerrar sesión</button>
+  <button type="button" class="pv-salir" id="pvSalir" title="Cerrar sesión"><i class="bi bi-box-arrow-left pv-icono" aria-hidden="true"></i><span>Cerrar sesión</span></button>
 </aside>
 
 <!-- En celular: barra de arriba con botón para abrir el menú -->
@@ -222,6 +239,108 @@ const ruta = Astro.url.pathname.toLowerCase();
     display: none;
   }
 
+  /* ---------- cambio: MENÚ DELGADO (solo íconos) ---------- */
+  .pv-arriba {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pv-colapsar {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted, #777);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .pv-colapsar:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  /* en el menú normal no se ven los íconos (el diseño es solo texto) */
+  .pv-icono {
+    display: none;
+  }
+
+  .pv-link,
+  .pv-salir {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .pv-link {
+    justify-content: flex-start;
+  }
+
+  @media (min-width: 901px) {
+    .pv-barra {
+      transition: width 0.25s ease, padding 0.25s ease;
+    }
+
+    :global(html.pv-mini) .pv-barra {
+      width: 76px;
+      padding: 18px 10px;
+      align-items: center;
+    }
+
+    :global(html.pv-mini) .pv-arriba {
+      flex-direction: column;
+    }
+
+    :global(html.pv-mini) .pv-colapsar i {
+      transform: rotate(180deg);
+    }
+
+    :global(html.pv-mini) .pv-marca span,
+    :global(html.pv-mini) .pv-usuario > div,
+    :global(html.pv-mini) .pv-seccion,
+    :global(html.pv-mini) .pv-link span,
+    :global(html.pv-mini) .pv-salir span {
+      display: none;
+    }
+
+    :global(html.pv-mini) .pv-usuario {
+      padding: 6px;
+      justify-content: center;
+    }
+
+    :global(html.pv-mini) .pv-nav {
+      width: 100%;
+    }
+
+    :global(html.pv-mini) .pv-link {
+      justify-content: center;
+      padding: 10px 0;
+    }
+
+    :global(html.pv-mini) .pv-icono {
+      display: inline-block;
+      font-size: 1.1rem;
+    }
+
+    :global(html.pv-mini) .pv-salir {
+      width: 40px;
+      padding: 0;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .pv-colapsar {
+      display: none;
+    }
+  }
+
   @media (max-width: 900px) {
     .pv-barra {
       top: 70px;
@@ -273,6 +392,23 @@ const ruta = Astro.url.pathname.toLowerCase();
 </style>
 
 <script>
+  // cambio: menú delgado (solo íconos). Un toque lo achica; otro toque lo deja normal.
+  {
+    const html = document.documentElement;
+    const boton = document.getElementById("pvColapsar");
+    const pintar = () => {
+      const mini = html.classList.contains("pv-mini");
+      boton?.setAttribute("aria-label", mini ? "Mostrar el menú completo" : "Hacer el menú delgado");
+      boton?.setAttribute("title", mini ? "Mostrar el menú completo" : "Hacer el menú delgado");
+    };
+    pintar();
+    boton?.addEventListener("click", () => {
+      html.classList.toggle("pv-mini");
+      try { localStorage.setItem("psynex-paciente-menu", html.classList.contains("pv-mini") ? "mini" : "normal"); } catch { /* sin almacenamiento */ }
+      pintar();
+    });
+  }
+
   const barra = document.getElementById("pvBarra");
   const API = barra?.dataset.api ?? "http://localhost:8001"; // cambio (túnel): "" = misma dirección de la página
 

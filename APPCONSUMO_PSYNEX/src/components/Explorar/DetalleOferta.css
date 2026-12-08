@@ -1,7 +1,7 @@
 .detalle-oferta {
   min-height: 100vh;
   padding: 32px 20px 70px;
-  background: #ffffff;
+  background: var(--surface, #ffffff);
   color: var(--text);
 }
 

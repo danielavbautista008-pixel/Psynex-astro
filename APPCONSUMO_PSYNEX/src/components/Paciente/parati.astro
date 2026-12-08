@@ -8,11 +8,18 @@ import { apiGet, imagenCuestionario, minutosLectura, urlImagenBlog } from "../..
 // (usa las rutas públicas que ya existen: no se tocó el backend)
 const cookie = Astro.request.headers.get("cookie");
 const [rTests, rBlog] = await Promise.all([
-  apiGet<{ cuestionarios: { id: string; sigla: string; descripcion: string; categoria: string; preguntas: number; minutos: number; tieneImagen: boolean }[] }>(
+  apiGet<{ cuestionarios: { id: string; sigla: string; descripcion: string; categoria: string; preguntas: number; minutos: number; tieneImagen: boolean; creadoEn?: string | null }[] }>(
     cookie, "/api/explorar/cuestionarios"),
   apiGet<{ articulos: { ArticuloId: string; Titulo: string; Slug: string; Resumen: string; Categoria: string; ImagenPortada: string | null; LargoContenido: number }[] }>(
     cookie, "/api/blog?porPagina=12"),
 ]);
+
+// cambio: fecha del cuestionario MÁS RECIENTE. La etiqueta "Nuevo" solo sale si
+// se agregó uno en los últimos 30 días y el paciente todavía no lo ha visto.
+const ultimoCuestionario = (rTests?.cuestionarios ?? [])
+  .map((c) => (c.creadoEn ? new Date(c.creadoEn).getTime() : 0))
+  .reduce((a, b) => Math.max(a, b), 0);
+const hayNuevo = ultimoCuestionario > Date.now() - 30 * 86_400_000;
 
 const tests = (rTests?.cuestionarios ?? []).slice(0, 10).map((c) => ({
   href: `/Explorar/cuestionarios/${c.id}?volver=/Paciente/ParaTi`, // cambio: al salir vuelve a Para ti
@@ -56,7 +63,7 @@ for (let k = 0; k < Math.max(tests.length, articulos.length); k++) {
             </button>
 
             <button type="button" class="category-card" data-filtro="test">
-                <span class="badge-new">Nuevo</span>
+                <span class="badge-new" id="badgeNuevoTest" data-ultimo={String(ultimoCuestionario)} hidden={!hayNuevo}>Nuevo</span>
                 <i class="fa-regular fa-clipboard"></i>
                 <span>Cuestionarios</span>
             </button>
@@ -148,6 +155,22 @@ for (let k = 0; k < Math.max(tests.length, articulos.length); k++) {
   };
 
   ajustarVelocidad();
+
+  // cambio: "Nuevo" en Cuestionarios. Se esconde cuando el paciente ya los vio
+  // (tocó "Cuestionarios" o abrió uno) y vuelve a salir si se agrega otro después.
+  const badgeNuevo = document.getElementById("badgeNuevoTest");
+  const CLAVE_VISTO = "psynex-parati-cuestionarios-visto";
+  const ultimo = Number(badgeNuevo?.dataset.ultimo ?? 0);
+  let visto = 0;
+  try { visto = Number(localStorage.getItem(CLAVE_VISTO) ?? 0); } catch { /* sin almacenamiento */ }
+  if (badgeNuevo && !badgeNuevo.hidden && visto >= ultimo) badgeNuevo.hidden = true;
+  const marcarVisto = () => {
+    if (!badgeNuevo || badgeNuevo.hidden) return;
+    badgeNuevo.hidden = true;
+    try { localStorage.setItem(CLAVE_VISTO, String(ultimo)); } catch { /* nada */ }
+  };
+  document.querySelector('[data-filtro="test"]')?.addEventListener("click", marcarVisto);
+  pista?.querySelectorAll<HTMLElement>('.content-card[data-tipo="test"]').forEach((t) => t.addEventListener("click", marcarVisto));
 
   document.querySelectorAll<HTMLButtonElement>("[data-filtro]").forEach((boton) =>
     boton.addEventListener("click", () => {

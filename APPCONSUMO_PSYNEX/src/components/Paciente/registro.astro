@@ -10,6 +10,7 @@
 //   PUT /api/paciente/registro-emocional  -> guarda (o actualiza) el de hoy
 // =====================================================================
 import Menu from "./menuPac.astro";
+import BotonCrisis from "../Comun/BotonCrisis.astro"; // cambio: "Ayuda ya" solo en Mis citas y Registro diario
 import HistorialResultados from "./HistorialResultados.astro"; // cambio: historial de cuestionarios
 import { apiGet, imagenCuestionario } from "../../lib/api";
 import "./registro.css";
@@ -90,6 +91,7 @@ const energias = [
 ---
 
 <Menu />
+<BotonCrisis />
 
 <main class="pac-page reg-page">
   <div class="pac-contenido reg-contenido">
@@ -182,9 +184,10 @@ const energias = [
 
                 <div class="reg-acciones">
                   <label class="reg-compartir">
-                    <input type="checkbox" name="compartir" checked />
+                    <!-- cambio: el diario es privado por defecto; solo se comparte si el paciente lo marca -->
+                    <input type="checkbox" name="compartir" />
                     <i></i>
-                    <span>Compartir con mi psicólogo</span>
+                    <span>Compartir este día con mi psicólogo (solo si quieres)</span>
                   </label>
                   <button type="submit" class="pac-btn pequeno" id="regGuardar">Guardar registro</button>
                 </div>

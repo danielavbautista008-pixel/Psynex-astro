@@ -498,7 +498,7 @@
 }
 
 .chat-menu-list button {
-  color: #c0392b;
+  color: var(--texto-fijo, #c0392b);
 }
 
 
@@ -693,7 +693,7 @@
   display: grid;
   place-items: center;
   border-radius: 9px;
-  background: #fff;
+  background: var(--surface, #fff);
   font-size: 17px;
 }
 
@@ -702,7 +702,7 @@
 }
 
 .chat-doc-icon.word {
-  color: #2b6cd9;
+  color: var(--texto-fijo, #2b6cd9);
 }
 
 .chat-doc-info {
@@ -856,7 +856,7 @@
 }
 
 .chat-attachment-thumb.word {
-  color: #2b6cd9;
+  color: var(--texto-fijo, #2b6cd9);
 }
 
 .chat-attachment-info {

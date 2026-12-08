@@ -278,8 +278,13 @@ const currentPath = Astro.url.pathname;
   const destinoDe = (n) => {
     const t = String(n.Titulo || "").toLowerCase();
     if (n.Tipo === "Alerta") return { url: "/Psicologos/Alertas", icono: "bi-exclamation-triangle" };
+    if (t.includes("pqrs")) return { url: "/Psicologos/MiPerfil", icono: "bi-inbox" }; // cambio: PQRS
+    // cambio: entrevistas de empresas (agendada, cancelada o calificada)
+    if (t.includes("entrevista")) return { url: "/Psicologos/Entrevistas", icono: "bi-camera-video" };
     if (t.includes("mensaje")) return { url: "/Psicologos/Mensajes", icono: "bi-chat-dots" };
     if (t.includes("cita")) return { url: "/Psicologos/Citas", icono: "bi-calendar-check" };
+    // cambio: la respuesta de un reclamo abre "Mis reclamos" en Finanzas
+    if (t.includes("reclamo")) return { url: "/Psicologos/Finanzas?reclamos=1", icono: "bi-chat-left-text" };
     if (t.includes("transferencia") || t.includes("reclamo") || t.includes("pago")) {
       return { url: "/Psicologos/Finanzas", icono: "bi-cash-coin" };
     }

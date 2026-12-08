@@ -338,9 +338,9 @@
 
 .resumen-total .resumen-icon {
 
-    background: #eee6ff;
+    background: var(--fondo-fijo, #eee6ff);
 
-    color: #8255df;
+    color: var(--texto-fijo, #8255df);
 
 }
 
@@ -700,16 +700,16 @@
 
 .avatar-morado {
 
-    background: #eee5ff;
+    background: var(--fondo-fijo, #eee5ff);
 
-    color: #8153df;
+    color: var(--texto-fijo, #8153df);
 
 }
 
 
 .avatar-azul {
 
-    background: #e4efff;
+    background: var(--fondo-fijo, #e4efff);
 
     color: #4380d9;
 
@@ -718,7 +718,7 @@
 
 .avatar-rosa {
 
-    background: #ffe5f0;
+    background: var(--fondo-fijo, #ffe5f0);
 
     color: #df5991;
 
@@ -727,7 +727,7 @@
 
 .avatar-verde {
 
-    background: #e2f7ed;
+    background: var(--fondo-fijo, #e2f7ed);
 
     color: #1bb27a;
 
@@ -1090,7 +1090,7 @@
 
     background: var(--rojo-soft);
 
-    color: #c63843;
+    color: var(--texto-fijo, #c63843);
 
 }
 
@@ -1169,7 +1169,7 @@
 
     border-radius: 10px;
 
-    background: white;
+    background: var(--surface, white);
 
     color: var(--verificacion-text);
 
@@ -1524,7 +1524,7 @@
             white
         );
 
-    background: white;
+    background: var(--surface, white);
 
     color: var(--verificacion-text);
 
@@ -1822,7 +1822,7 @@ body.modal-abierto {
 
     width: min(700px, 100%);
 
-    background: white;
+    background: var(--surface, white);
 
     border-radius: 20px;
 
@@ -1846,7 +1846,7 @@ body.modal-abierto {
 
     overflow: hidden;
 
-    background: white;
+    background: var(--surface, white);
 
     border-radius: 20px;
 
@@ -1864,7 +1864,7 @@ body.modal-abierto {
 
     width: min(520px, 100%);
 
-    background: white;
+    background: var(--surface, white);
 
     border-radius: 20px;
 
@@ -1974,7 +1974,7 @@ body.modal-abierto {
 
     border-radius: 9px;
 
-    background: #f5f3f7;
+    background: var(--fondo-fijo, #f5f3f7);
 
     color: var(--verificacion-text);
 
@@ -2013,7 +2013,7 @@ body.modal-abierto {
     text-align: center;
 
     background:
-        #faf9fc;
+        var(--fondo-fijo, #faf9fc);
 
 }
 
@@ -2127,7 +2127,7 @@ body.modal-abierto {
 
     border-radius: 50%;
 
-    background: #eee5ff;
+    background: var(--fondo-fijo, #eee5ff);
 
     color: var(--verificacion-primary);
 
@@ -2178,7 +2178,7 @@ body.modal-abierto {
 
     border-radius: 10px;
 
-    background: #fcfaff;
+    background: var(--fondo-fijo, #fcfaff);
 
 }
 
@@ -2213,7 +2213,7 @@ body.modal-abierto {
 
     border-radius: 10px;
 
-    background: #f7f2ff;
+    background: var(--fondo-fijo, #f7f2ff);
 
 }
 
@@ -2265,7 +2265,7 @@ body.modal-abierto {
 
     background: var(--rojo-soft);
 
-    color: #b93640;
+    color: var(--texto-fijo, #b93640);
 
 }
 
@@ -2372,7 +2372,7 @@ body.modal-abierto {
 
     border-radius: 9px;
 
-    background: white;
+    background: var(--surface, white);
 
     color: var(--verificacion-text);
 
