@@ -12,12 +12,18 @@
 // (/api/...): Astro lo reenvía a Deno (ver astro.config.mjs). Así todo
 // funciona con un solo enlace de Cloudflare, desde un celular u otro
 // computador. Con "npm run dev" normal no cambia nada.
-export const API_URL: string = import.meta.env.MODE === "tunel"
+// cambio (despliegue): PUBLIC_MISMO_ORIGEN=true hace lo mismo en producción:
+// el navegador llama a /api/... en la misma dirección del frontend y server.mjs
+// lo reenvía al backend. Así la cookie de sesión es del mismo sitio y funciona.
+export const API_URL: string = import.meta.env.MODE === "tunel" || import.meta.env.PUBLIC_MISMO_ORIGEN === "true"
   ? ""
   : (import.meta.env.PUBLIC_API_URL ?? "http://localhost:8001");
 
-// Desde el SERVIDOR de Astro siempre se llama directo a Deno
-export const API_SERVIDOR = API_URL || "http://localhost:8001";
+// Desde el SERVIDOR de Astro siempre se llama directo a Deno.
+// cambio (despliegue): en producción la dirección del backend se lee al arrancar
+// de la variable API_SERVIDOR (por ejemplo https://psynex-api.onrender.com).
+const apiServidorEnv: string | undefined = (globalThis as any).process?.env?.API_SERVIDOR;
+export const API_SERVIDOR = (import.meta.env.SSR && apiServidorEnv) || API_URL || "http://localhost:8001";
 
 // Pide datos al backend. Devuelve el JSON, o null si algo falla
 // (backend apagado, sesión vencida, error 500...). Así la página nunca
