@@ -136,7 +136,7 @@
     padding: 10px 20px;
   }
 
-  /* En celular los links de arriba se esconden y se usa el botón ☰ */
+  /* En celular los links de arriba se esconden y se usa el botón de tres rayas */
   .nav-menu {
     display: none;
   }
@@ -149,7 +149,7 @@
 }
 
 /* -------------------------------------------------------------------------
-   cambio: BOTÓN ☰ Y MENÚ DESPLEGABLE DEL CELULAR
+   cambio: BOTÓN DE TRES RAYAS Y MENÚ DESPLEGABLE DEL CELULAR
    ------------------------------------------------------------------------- */
 .nav-derecha {
   display: flex;

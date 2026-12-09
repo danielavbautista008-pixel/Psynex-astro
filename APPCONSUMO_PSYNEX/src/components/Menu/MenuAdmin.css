@@ -206,7 +206,7 @@ nav {
    cambio: CELULAR Y TABLETA (hasta 900px)
    Antes el menú se volvía una fila de botones que se salía de la pantalla
    y la campanita tapaba el nombre. Ahora es una barra arriba con logo,
-   campanita y botón ☰; al tocar ☰ se despliega la lista de opciones.
+   campanita y botón de tres rayas; al tocarlo se despliega la lista de opciones.
    ------------------------------------------------------------------------- */
 .adm-menu-btn {
   display: none;
@@ -399,7 +399,7 @@ nav {
   }
 }
 
-/* en celular y tableta el menú ya funciona con el botón ☰ */
+/* en celular y tableta el menú ya funciona con el botón de tres rayas */
 @media (max-width: 900px) {
   .adm-colapsar {
     display: none;
