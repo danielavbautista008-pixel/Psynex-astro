@@ -466,7 +466,7 @@ const documentosEmpresa = [
 
     docFiles[docActual] = archivo;
 
-    // Actualiza la tarjeta del documento correspondiente (icono ✓ + nombre)
+    // Actualiza la tarjeta del documento correspondiente (icono de chulo + nombre)
     const card = document.querySelector(`[data-doc-card="${docActual}"]`);
     const estado = card?.querySelector(".reg-doc-status");
     if (estado) estado.textContent = `✓ ${archivo.name}`;
