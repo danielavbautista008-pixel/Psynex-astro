@@ -19,8 +19,10 @@ const RUTAS_DEL_BACKEND = [
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
+  // cambio (despliegue): 'middleware' para que server.mjs pueda reenviar /api al
+  // backend en producción (igual que el modo túnel). "npm run dev" no cambia.
   adapter: node({
-    mode: 'standalone'
+    mode: 'middleware'
   }),
   vite: {
     server: {

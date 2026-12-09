@@ -107,3 +107,13 @@ html {
   background: var(--bg);
   color: var(--text);
 }
+
+/* cambio: el body también toma el fondo del tema. Antes Bootstrap lo pintaba
+   blanco y, en las vistas cortas (sobre todo las de empresa), quedaba una
+   franja blanca debajo del contenido. "html body" para ganarle a Bootstrap,
+   que se carga después. */
+html body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}

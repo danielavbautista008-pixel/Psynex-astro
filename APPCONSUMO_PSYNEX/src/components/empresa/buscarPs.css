@@ -10,6 +10,7 @@ body {
 .landing-container {
   flex: 1; /* Hace que este contenedor crezca y ocupe el espacio disponible */
   width: 100%;
+  min-height: 100vh; /* cambio: sin franja blanca abajo */
   background: var(--bg);
 }
 

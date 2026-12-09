@@ -83,6 +83,7 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
       </button>
     </header>
 
+    {/* cambio: se quitó el recuadro "Conectado a Wompi (pruebas)" de la vista (se deja comentado).
     <!-- cambio: estado de la conexión con Wompi -->
     {wompi && (
       <section class:list={["wompi-panel", wompi.conectado ? "ok" : "error"]} aria-label="Conexión con Wompi">
@@ -109,6 +110,7 @@ const datosJson = JSON.stringify(metodosIniciales).replace(/</g, "\\u003c");
         )}
       </section>
     )}
+    */}
 
     <section class="resumen-metodos" aria-label="Resumen de métodos">
       <article class="resumen-card resumen-activos">

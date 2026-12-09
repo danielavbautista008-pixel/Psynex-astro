@@ -1,4 +1,7 @@
-const API_URL = "http://localhost:8001";
+// cambio: usa la misma dirección del backend que lib/api.ts (lee PUBLIC_API_URL);
+// antes estaba fija en localhost y no serviría al publicar la plataforma.
+// const API_URL = "http://localhost:8001";
+import { API_SERVIDOR as API_URL } from "./api";
 
 // Pregunta al backend (GET /api/auth/me) quién es el usuario dueño de la cookie.
 // Devuelve el usuario (sin contraseña) o null si no hay sesión válida.
